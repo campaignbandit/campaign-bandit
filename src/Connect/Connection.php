@@ -13,7 +13,7 @@ use CampaignBandit\Support\SecretBox;
 /**
  * Reads and writes the connection option.
  *
- * @phpstan-type ConnectionData array{hub_url: string, hub_name: string, hub_public_key: string, site_uid: string, site_public_key: string, site_secret: string, paired_url: string, connection: string, workspace: string, last_sequence: int, last_sync_at: ?int, connected_at: int, white_label?: array{name: string, support_url: string, logo: string}|null}
+ * @phpstan-type ConnectionData array{hub_url: string, hub_name: string, hub_public_key: string, site_uid: string, site_public_key: string, site_secret: string, paired_url: string, connection: string, workspace: string, last_sequence: int, last_sync_at: ?int, connected_at: int, white_label?: array{name: string, support_url: string, logo: string}|null, visit_limit?: array{enabled: bool, max: int, days: int}|null}
  */
 final class Connection {
 
@@ -68,9 +68,10 @@ final class Connection {
 	}
 
 	/**
-	 * Change some fields of the stored connection (sequence, last sync, white label).
+	 * Change some fields of the stored connection (sequence, last sync, white label,
+	 * the visit-wide limit).
 	 *
-	 * @param array<string, int|string|array<string, string>|null> $fields Fields to change.
+	 * @param array<string, int|string|array<string, scalar>|null> $fields Fields to change.
 	 */
 	public static function update( array $fields ): void {
 		$stored = get_option( self::OPTION );

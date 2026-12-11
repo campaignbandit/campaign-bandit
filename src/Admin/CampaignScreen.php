@@ -11,14 +11,18 @@
 
 namespace CampaignBandit\Admin;
 
+use CampaignBandit\Site\ModeStore;
+use CampaignBandit\Site\SiteMode;
 use CampaignBandit\Audit\AuditLog;
 use CampaignBandit\Campaign\Campaign;
 use CampaignBandit\Campaign\ArchiveRule;
 use CampaignBandit\Campaign\CampaignPostType;
 use CampaignBandit\Campaign\CampaignSettings;
+use CampaignBandit\Campaign\Schedules;
+use CampaignBandit\Campaign\RunningState;
 use CampaignBandit\Package\ContentPolicy;
+use CampaignBandit\Frontend\Frontend;
 use CampaignBandit\Package\PackageWriter;
-use CampaignBandit\Licensing\Plan;
 use CampaignBandit\Metrics\ConversionRate;
 use CampaignBandit\Metrics\MetricTotals;
 use CampaignBandit\Plugin;
@@ -71,8 +75,8 @@ final class CampaignScreen {
 				static function (): void {
 					// Hidden pages have no menu title; give the browser tab one.
 					$GLOBALS['title'] = __( 'Campaign', 'campaign-bandit' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-					wp_enqueue_style( 'campaign-bandit-admin', plugins_url( 'assets/admin.css', CAMPAIGNBANDIT_FILE ), array(), CAMPAIGNBANDIT_VERSION );
-					wp_enqueue_script( 'campaign-bandit-detail', plugins_url( 'assets/campaign-detail.js', CAMPAIGNBANDIT_FILE ), array(), CAMPAIGNBANDIT_VERSION, true );
+					AdminStyle::enqueue();
+					wp_enqueue_script( 'campaign-bandit-detail', plugins_url( 'assets/campaign-detail.js', CAMPAIGNBANDIT_FILE ), array(), AssetVersion::of( CAMPAIGNBANDIT_FILE, plugin_dir_path( CAMPAIGNBANDIT_FILE ) . 'assets/campaign-detail.js', CAMPAIGNBANDIT_VERSION ), true );
 
 					/**
 					 * Fires when Campaign detail loads, for added tabs' scripts.
@@ -97,7 +101,8 @@ final class CampaignScreen {
 					'page'      => self::SLUG,
 					'campaign'  => $uid,
 				),
-				array_map( 'rawurlencode', $args )
+				// A tab, a range or a comparison is view state and carries its nonce.
+				array_map( 'rawurlencode', ViewState::args( $args ) )
 			),
 			admin_url( 'edit.php' )
 		);
@@ -125,7 +130,10 @@ final class CampaignScreen {
 	 * Render the screen.
 	 */
 	public static function render(): void {
-		$uid      = isset( $_GET['campaign'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_GET['campaign'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view.
+		// No nonce: emails and other screens link to a campaign by its ID. The value only
+		// chooses which campaign to open, it is looked up as an ID, and this page is
+		// registered with the capability that opening one needs.
+		$uid      = isset( $_GET['campaign'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_GET['campaign'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- see above.
 		$campaign = '' === $uid ? null : Plugin::campaigns()->get( $uid );
 		if ( null === $campaign ) {
 			echo '<div class="wrap"><h1>' . esc_html__( 'Campaign', 'campaign-bandit' ) . '</h1><p>' . esc_html__( 'No campaign has that ID.', 'campaign-bandit' ) . '</p></div>';
@@ -135,7 +143,7 @@ final class CampaignScreen {
 		$versions = ( new VersionRepository() )->for_campaign( $uid );
 		$changes  = Plugin::publishing()->draft_changes( $uid );
 		$tabs     = self::tabs( $uid, $versions );
-		$tab      = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view.
+		$tab      = ViewState::key( 'tab' );
 		$tab      = isset( $tabs[ $tab ] ) ? $tab : (string) array_key_first( $tabs );
 		$edit_url = (string) get_edit_post_link( $campaign->post_id, 'url' );
 		$next     = ( array() === $versions ? 0 : $versions[0]['version']->number ) + 1;
@@ -158,7 +166,7 @@ final class CampaignScreen {
 					<h1><?php echo esc_html( '' !== $campaign->name ? $campaign->name : __( '(no name)', 'campaign-bandit' ) ); ?></h1>
 					<p class="cbandit-campaign__about"><?php echo esc_html( self::about( $settings ) ); ?></p>
 					<div class="cbandit-campaign__meta">
-						<?php echo self::status( $uid, $versions, $campaign->archived ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in status(). ?>
+						<?php echo self::status( $uid, $versions, $campaign->archived, $settings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in status(). ?>
 						<span class="cbandit-muted">
 							<?php
 							if ( array() === $versions ) {
@@ -191,9 +199,16 @@ final class CampaignScreen {
 					<?php if ( ! $campaign->archived ) : ?>
 						<a class="button button-primary" href="<?php echo esc_url( $edit_url ); ?>"><?php esc_html_e( 'Edit campaign', 'campaign-bandit' ); ?></a>
 					<?php endif; ?>
-					<?php if ( array() !== $versions && ExplainPanel::available() ) : ?>
-						<a class="button" href="<?php echo esc_url( ExplainPanel::url( $uid ) ); ?>"><?php esc_html_e( 'Explain a page', 'campaign-bandit' ); ?></a>
-					<?php endif; ?>
+					<?php
+					/**
+					 * Fires among the campaign's header buttons. The add-on puts
+					 * "Explain a page" here (decision 0037).
+					 *
+					 * @param string $uid      Campaign ULID.
+					 * @param bool   $versions Whether the campaign has a published version.
+					 */
+					do_action( 'campaignbandit_campaign_actions', $uid, array() !== $versions );
+					?>
 					<?php self::render_more( $campaign ); ?>
 				</div>
 			</div>
@@ -248,7 +263,7 @@ final class CampaignScreen {
 			</nav>
 			<div class="cbandit-tab-panel">
 				<?php
-				$compare = isset( $_GET['compare'] ) ? absint( $_GET['compare'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view.
+				$compare = ViewState::int( 'compare' );
 				if ( 'versions' === $tab && $compare > 0 ) {
 					self::render_compare( $campaign, $compare );
 				} elseif ( 'versions' === $tab ) {
@@ -348,7 +363,7 @@ final class CampaignScreen {
 						<?php if ( '' !== ( $item['reason'] ?? '' ) ) : ?>
 							<span class="cbandit-more__item is-disabled" aria-disabled="true"><?php echo esc_html( $item['label'] ); ?> <span class="cbandit-muted"><?php echo esc_html( (string) $item['reason'] ); ?></span></span>
 						<?php else : ?>
-							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php echo '' !== ( $item['confirm'] ?? '' ) ? ' onsubmit="return window.confirm( ' . esc_attr( (string) wp_json_encode( $item['confirm'] ) ) . ' );"' : ''; ?>>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php echo '' !== ( $item['confirm'] ?? '' ) ? ' data-cbandit-confirm="' . esc_attr( (string) $item['confirm'] ) . '"' : ''; ?>>
 								<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>" />
 								<input type="hidden" name="op" value="<?php echo esc_attr( (string) $op ); ?>" />
 								<input type="hidden" name="campaign" value="<?php echo esc_attr( $campaign->uid ); ?>" />
@@ -464,59 +479,63 @@ final class CampaignScreen {
 		 * @param array<string, string> $tabs Key => label.
 		 * @param string                $uid  Campaign ULID.
 		 */
-		return (array) apply_filters(
-			'campaignbandit_campaign_tabs',
-			array(
-				/* translators: %d: number of versions. */
-				'versions' => sprintf( __( 'Versions (%d)', 'campaign-bandit' ), count( $versions ) ),
-				/* translators: %d: number of leads in the chosen range. */
-				'leads'    => sprintf( __( 'Leads (%d)', 'campaign-bandit' ), CampaignResults::lead_count( $uid ) ),
-				'activity' => __( 'Activity', 'campaign-bandit' ),
-			),
-			$uid
+		$tabs = array(
+			/* translators: %d: number of versions. */
+			'versions' => sprintf( __( 'Versions (%d)', 'campaign-bandit' ), count( $versions ) ),
 		);
+		// Leads are personal data, and editing a campaign is not permission to read
+		// them (BR-70): without the capability there is no tab to open.
+		if ( current_user_can( Capabilities::VIEW_LEADS ) ) {
+			/* translators: %d: number of leads in the chosen range. */
+			$tabs['leads'] = sprintf( __( 'Leads (%d)', 'campaign-bandit' ), CampaignResults::lead_count( $uid ) );
+		}
+		$tabs['activity'] = __( 'Activity', 'campaign-bandit' );
+		return (array) apply_filters( 'campaignbandit_campaign_tabs', $tabs, $uid );
 	}
 
 	/**
-	 * The status label: "Live on this site", "Live on 5 sites · paused on 1", "Switched off".
+	 * The status chip, from the one place that decides what a campaign is doing.
+	 *
+	 * This screen used to say "Live on this site · schedule ended", which claims
+	 * something and withdraws it in the same breath, and three other screens said plain
+	 * "Live" about the same campaign. Both faults had the same cause: every screen read
+	 * the deployment counts and wrote its own sentence.
 	 *
 	 * @param string                                                                                    $uid      Campaign ULID.
 	 * @param array<int, array{version: \CampaignBandit\Publishing\Version, published_by_name: string}> $versions Versions.
 	 * @param bool                                                                                      $archived Archived.
+	 * @param CampaignSettings|null                                                                     $settings The live settings, for its schedules.
 	 */
-	private static function status( string $uid, array $versions, bool $archived = false ): string {
+	private static function status( string $uid, array $versions, bool $archived = false, ?CampaignSettings $settings = null ): string {
 		if ( $archived ) {
-			return '<span class="cbandit-status cbandit-status--neutral">' . esc_html_x( 'Archived', 'campaign status', 'campaign-bandit' ) . '</span>';
+			return StatusChip::html( RunningState::ARCHIVED );
 		}
 		if ( array() === $versions ) {
 			return '<span class="cbandit-status cbandit-status--neutral">' . esc_html__( 'Draft', 'campaign-bandit' ) . '</span>';
 		}
-		$live   = 0;
-		$paused = 0;
+		$counts = array(
+			'live'   => 0,
+			'paused' => 0,
+		);
 		foreach ( ( new DeploymentRepository() )->for_campaign( $uid ) as $deployment ) {
-			$live   += Deployment::LIVE === $deployment->state ? 1 : 0;
-			$paused += Deployment::PAUSED === $deployment->state ? 1 : 0;
+			$counts['live']   += Deployment::LIVE === $deployment->state ? 1 : 0;
+			$counts['paused'] += Deployment::PAUSED === $deployment->state ? 1 : 0;
 		}
-		$hub = Plan::current()->is_hub_plan();
-		if ( 0 === $live ) {
-			$label = 0 === $paused ? __( 'Not live', 'campaign-bandit' ) : ( $hub ? __( 'Paused', 'campaign-bandit' ) : __( 'Switched off', 'campaign-bandit' ) );
-			return '<span class="cbandit-status cbandit-status--neutral">' . esc_html( $label ) . '</span>';
-		}
-		if ( ! $hub ) {
-			$label = __( 'Live on this site', 'campaign-bandit' );
-		} else {
-			/* translators: %d: number of sites. */
-			$label = sprintf( _n( 'Live on %d site', 'Live on %d sites', $live, 'campaign-bandit' ), $live );
-			if ( $paused > 0 ) {
-				/* translators: %d: number of sites. */
-				$label .= ' · ' . sprintf( __( 'paused on %d', 'campaign-bandit' ), $paused );
-			}
-		}
-		return '<span class="cbandit-status cbandit-status--good">' . esc_html( $label ) . '</span>';
+		$rules = null === $settings ? array() : (array) ( $settings->to_array()['rules'] ?? array() );
+		$state = RunningState::of(
+			$counts,
+			Schedules::state(
+				(array) ( $rules['schedules'] ?? array() ),
+				(bool) ( $rules['hide_during_schedules'] ?? false ),
+				wp_date( 'Y-m-d H:i' )
+			)
+		);
+		$hub   = SiteMode::Hub === ModeStore::current();
+		return StatusChip::html( $state, $counts, $hub );
 	}
 
 	/**
-	 * Versions, newest first (FR-40). Free shows only the live version (BR-20).
+	 * Versions, newest first (FR-40).
 	 *
 	 * @param string                                                                                    $uid         Campaign ULID.
 	 * @param array<int, array{version: \CampaignBandit\Publishing\Version, published_by_name: string}> $versions    Versions.
@@ -532,13 +551,10 @@ final class CampaignScreen {
 				$counts[ $deployment->version_number ] = ( $counts[ $deployment->version_number ] ?? 0 ) + 1;
 			}
 		}
-		$history = Plan::current()->includes( Plan::Pro );
-		if ( ! $history ) {
-			$versions = array_slice( $versions, 0, 1 );
-		}
 		// Views, conversions and rate since each version went live, across every site
-		// that ran it (FR-61; Pro and above).
-		$figures = $history ? MetricTotals::by_version( $uid, Plan::current()->is_hub_plan() ) : array();
+		// that ran it (FR-61). Every install shows its own versions and their figures:
+		// it published them and it holds them (decision 0044).
+		$figures = MetricTotals::by_version( $uid, ModeStore::current() === SiteMode::Hub );
 		/**
 		 * Filters the link for "Roll back to this version" on a version row, or '' for none.
 		 *
@@ -555,16 +571,14 @@ final class CampaignScreen {
 					<th scope="col"><?php esc_html_e( 'Published', 'campaign-bandit' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Status', 'campaign-bandit' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'What changed', 'campaign-bandit' ); ?></th>
-					<?php if ( $history ) : ?>
-						<th scope="col" class="num"><?php esc_html_e( 'Views', 'campaign-bandit' ); ?></th>
-						<th scope="col" class="num"><?php esc_html_e( 'Conversions', 'campaign-bandit' ); ?></th>
-						<th scope="col" class="num"><?php esc_html_e( 'Rate', 'campaign-bandit' ); ?></th>
-					<?php endif; ?>
+					<th scope="col" class="num"><?php esc_html_e( 'Views', 'campaign-bandit' ); ?></th>
+					<th scope="col" class="num"><?php esc_html_e( 'Conversions', 'campaign-bandit' ); ?></th>
+					<th scope="col" class="num"><?php esc_html_e( 'Rate', 'campaign-bandit' ); ?></th>
 					<th scope="col"><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'campaign-bandit' ); ?></span></th>
 				</tr>
 			</thead>
 			<tbody>
-				<?php if ( null !== $draft && $history ) : ?>
+				<?php if ( null !== $draft ) : ?>
 					<tr>
 						<td><strong><?php echo esc_html( 'v' . $draft ); ?></strong></td>
 						<td class="cbandit-muted">—</td>
@@ -600,7 +614,7 @@ final class CampaignScreen {
 								<span class="cbandit-status cbandit-status--good">
 									<?php
 									echo esc_html(
-										Plan::current()->is_hub_plan()
+										SiteMode::Hub === ModeStore::current()
 											/* translators: %d: number of sites. */
 											? sprintf( _n( 'Live on %d site', 'Live on %d sites', $live_on, 'campaign-bandit' ), $live_on )
 											: __( 'Live', 'campaign-bandit' )
@@ -612,16 +626,14 @@ final class CampaignScreen {
 							<?php endif; ?>
 						</td>
 						<td><?php echo esc_html( '' !== $version->change_summary ? $version->change_summary : '—' ); ?></td>
-						<?php if ( $history ) : ?>
-							<?php
-							$views = $figures[ $version->number ]['views'] ?? 0;
-							$convs = $figures[ $version->number ]['conversions'] ?? 0;
-							$rate  = ConversionRate::percent( $convs, $views );
-							?>
-							<td class="num"><?php echo esc_html( number_format_i18n( $views ) ); ?></td>
-							<td class="num"><?php echo esc_html( number_format_i18n( $convs ) ); ?></td>
-							<td class="num"><?php echo esc_html( null === $rate ? '—' : number_format_i18n( $rate, 1 ) . '%' ); ?></td>
-						<?php endif; ?>
+						<?php
+						$views = $figures[ $version->number ]['views'] ?? 0;
+						$convs = $figures[ $version->number ]['conversions'] ?? 0;
+						$rate  = ConversionRate::percent( $convs, $views );
+						?>
+						<td class="num"><?php echo esc_html( number_format_i18n( $views ) ); ?></td>
+						<td class="num"><?php echo esc_html( number_format_i18n( $convs ) ); ?></td>
+						<td class="num"><?php echo esc_html( null === $rate ? '—' : number_format_i18n( $rate, 1 ) . '%' ); ?></td>
 						<td class="cbandit-row-links">
 							<?php if ( null !== $draft ) : ?>
 								<?php
@@ -643,9 +655,6 @@ final class CampaignScreen {
 				<?php endforeach; ?>
 			</tbody>
 		</table>
-		<?php if ( ! $history ) : ?>
-			<p class="cbandit-muted"><?php esc_html_e( 'Pro keeps every version, with rollback to any of them.', 'campaign-bandit' ); ?></p>
-		<?php endif; ?>
 		<?php
 	}
 
@@ -676,7 +685,12 @@ final class CampaignScreen {
 		<div class="cbandit-compare">
 			<div class="cbandit-compare__side">
 				<h3><?php echo esc_html( 'v' . $version->number ); ?></h3>
-				<div class="cbandit-compare__content"><?php echo PackageWriter::content_html( $version ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered by the content policy. ?></div>
+				<?php
+				// The campaign's own CSS is kept to the campaign, so this side has to
+				// say which campaign it is or it renders unstyled (decision 0047).
+				Frontend::enqueue_campaign_css( PackageWriter::content_css( $version ) );
+				?>
+				<div class="cbandit-compare__content" data-cbandit-campaign="<?php echo esc_attr( $campaign->uid ); ?>"><?php echo PackageWriter::content_markup( $version ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered by the content policy. ?></div>
 			</div>
 			<div class="cbandit-compare__side">
 				<h3><?php esc_html_e( 'Draft', 'campaign-bandit' ); ?></h3>
@@ -753,20 +767,60 @@ final class CampaignScreen {
 				</li>
 			<?php endforeach; ?>
 		</ul>
-		<?php if ( current_user_can( Capabilities::MANAGE_SETTINGS ) ) : ?>
+		<?php if ( current_user_can( Capabilities::EDIT_CAMPAIGNS ) ) : ?>
 			<?php
-			$history = add_query_arg(
+			$history = AuditLogScreen::url(
 				array(
-					'tab'  => 'audit',
 					'area' => 'campaign',
 					'days' => '365',
-				),
-				SettingsScreen::url()
+				)
 			);
 			?>
-			<p><a href="<?php echo esc_url( $history ); ?>"><?php esc_html_e( 'Full history in Settings › Audit log', 'campaign-bandit' ); ?></a></p>
+			<p><a href="<?php echo esc_url( $history ); ?>"><?php esc_html_e( 'Full history in the audit log', 'campaign-bandit' ); ?></a></p>
 		<?php endif; ?>
 		<?php
+	}
+
+	/**
+	 * A saved condition's site definition changed (decision 0053), as a sentence: which
+	 * sites it now covers, which joined and which went back to the shared rules.
+	 *
+	 * @param array<string, mixed> $d Details.
+	 */
+	private static function site_definitions_changed( array $d ): string {
+		$list  = static fn ( $sites ): string => implode( ', ', array_map( 'strval', is_array( $sites ) ? $sites : array() ) );
+		$name  = (string) ( $d['name'] ?? '' );
+		$left  = $list( $d['left'] ?? array() );
+		$moved = is_array( $d['moved'] ?? null ) ? $d['moved'] : array();
+		$added = $list( $d['entered'] ?? array() );
+		$sites = $list( $d['sites'] ?? array() );
+		$new   = $list( array_values( array_diff( is_array( $d['entered'] ?? null ) ? $d['entered'] : array(), $moved ) ) );
+		if ( 'client' === ( $d['why'] ?? '' ) ) {
+			/* translators: %s: saved condition name. */
+			$text = sprintf( __( 'moved “%s” to another client', 'campaign-bandit' ), $name );
+		} elseif ( ! empty( $d['removed'] ) ) {
+			/* translators: %s: saved condition name. */
+			$text = sprintf( __( 'removed a site definition of “%s”', 'campaign-bandit' ), $name );
+		} elseif ( '' !== $sites && $added === $sites ) {
+			/* translators: 1: saved condition name, 2: list of sites. */
+			$text = sprintf( __( 'added a site definition of “%1$s” on %2$s', 'campaign-bandit' ), $name, $sites );
+		} else {
+			/* translators: 1: saved condition name, 2: list of sites. */
+			$text = sprintf( __( 'changed a site definition of “%1$s” on %2$s', 'campaign-bandit' ), $name, $sites );
+			if ( '' !== $new ) {
+				/* translators: %s: list of sites. */
+				$text .= '; ' . sprintf( __( 'added %s', 'campaign-bandit' ), $new );
+			}
+		}
+		if ( array() !== $moved ) {
+			/* translators: %s: list of sites. */
+			$text .= '; ' . sprintf( __( 'moved here from another definition, never on the shared rules: %s', 'campaign-bandit' ), $list( $moved ) );
+		}
+		if ( '' !== $left ) {
+			/* translators: %s: list of sites. */
+			$text .= '; ' . sprintf( __( 'back on the shared rules: %s', 'campaign-bandit' ), $left );
+		}
+		return $text . ' · ' . __( 'from each site’s next sync', 'campaign-bandit' );
 	}
 
 	/**
@@ -814,6 +868,7 @@ final class CampaignScreen {
 			'site.default_destinations_changed' => __( 'changed where leads from a site\'s own campaigns go', 'campaign-bandit' ) . $site,
 			'site.lead_emails_changed'    => __( 'changed who gets a site\'s new-lead emails', 'campaign-bandit' ) . $site,
 			'campaign.site_settings_changed' => __( 'changed site settings', 'campaign-bandit' ) . $on,
+			'condition.site_definitions_changed' => self::site_definitions_changed( $d ),
 			'destination.created'         => __( 'added a destination', 'campaign-bandit' ) . $name,
 			'destination.changed'         => __( 'changed a destination', 'campaign-bandit' ) . $name,
 			'destination.secret_regenerated' => __( 'regenerated a destination\'s signing secret', 'campaign-bandit' ) . $name,
@@ -824,8 +879,31 @@ final class CampaignScreen {
 			'lead.deleted'                => __( 'deleted a lead', 'campaign-bandit' ),
 			'lead.retention_deleted'      => __( 'deleted leads past the retention period', 'campaign-bandit' ),
 			'settings.retention_changed'  => isset( $d['to'] ) ? sprintf( /* translators: %s: number of days. */ __( 'set lead retention to %s days', 'campaign-bandit' ), (string) $d['to'] ) : __( 'changed lead retention', 'campaign-bandit' ),
-			default                       => str_replace( array( '.', '_' ), ' ', (string) $event['action'] ),
+			default                       => self::worded_elsewhere( $event ),
 		};//end match
 		return $who . ' ' . $what . $about;
+	}
+
+	/**
+	 * What happened, for an action this plugin does not word itself.
+	 *
+	 * The add-on writes rows this plugin has no sentence for (Assistant changes, autopilot,
+	 * the emergency stop, connections), and supplies their wording through a filter, so those
+	 * words stay with the code that writes them (decision 0057). An action nobody words reads
+	 * as its name.
+	 *
+	 * @param array<string, mixed> $event One audit event.
+	 */
+	private static function worded_elsewhere( array $event ): string {
+		/**
+		 * Filters what an audit event says happened, for an action the free plugin does not
+		 * word. Return the clause after the person, such as "turned autopilot on", or '' to
+		 * leave the action name.
+		 *
+		 * @param string               $what  '', or a clause another filter supplied.
+		 * @param array<string, mixed> $event The audit event.
+		 */
+		$what = (string) apply_filters( 'campaignbandit_audit_sentence', '', $event );
+		return '' !== $what ? $what : str_replace( array( '.', '_' ), ' ', (string) $event['action'] );
 	}
 }

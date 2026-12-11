@@ -135,7 +135,7 @@ final class MetricsService {
 				$values[] = '(%s, %d, %d, %s, %s, %s, %d, %d)';
 				array_push( $args, $row['campaign'], $site_id, $row['version'], $row['day'], $row['device'], $row['page_group'], $row['views'], $row['conversions'] );
 			}
-			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $values is a list of the same literal placeholder group, one per row; every value is filled by prepare().
 				$wpdb->prepare(
 					// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $values is placeholders only.
 					'INSERT INTO %i (campaign_uid, site_id, version_number, day, device, page_group, views, conversions) VALUES ' . implode( ', ', $values ) . ' ON DUPLICATE KEY UPDATE views = VALUES(views), conversions = VALUES(conversions)',

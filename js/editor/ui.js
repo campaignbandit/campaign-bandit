@@ -11,7 +11,8 @@ import {
 } from '@wordpress/components';
 import { useCopyToClipboard, useInstanceId } from '@wordpress/compose';
 import { useEffect, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { applyFilters } from '@wordpress/hooks';
+import { __ } from '@wordpress/i18n';
 
 /**
  * An ⓘ button that shows help on hover and keyboard focus (and reads it to screen readers).
@@ -38,7 +39,7 @@ export function HelpTip( { text } ) {
  * @param {Object}                 props          Props.
  * @param {string}                 props.label    Visible label.
  * @param {string}                 [props.help]   Hover help.
- * @param {string}                 [props.badge]  Badge such as "Pro" or "Required".
+ * @param {string}                 [props.badge]  Badge such as "Required".
  * @param {(id: string) => Object} props.children Renders the control.
  */
 export function Field( { label, help, badge, children } ) {
@@ -95,7 +96,7 @@ export function InlineNumber( { label, value, min, max, onChange, disabled } ) {
  * @param {Object} props            Props.
  * @param {string} props.title      Title.
  * @param {string} [props.help]     Hover help.
- * @param {string} [props.badge]    Badge such as "Pro" or "Required".
+ * @param {string} [props.badge]    Badge such as "Required".
  * @param {string} [props.tone]     Badge tone: "required" highlights it.
  * @param {Object} [props.actions]  Controls on the right of the title.
  * @param {Object} [props.children] Section body.
@@ -130,13 +131,12 @@ export function Section( { title, help, badge, tone, actions, children } ) {
 }
 
 /**
- * A segmented switch for a few short choices (format, goal). Locked choices stay
- * visible, disabled, with the plan in their tooltip (FR-25).
+ * A segmented switch for a few short choices (format, goal).
  *
  * @param {Object}                  props          Props.
  * @param {string}                  props.label    Accessible group label.
  * @param {string}                  props.value    Selected value.
- * @param {Array<Object>}           props.options  { value, label, locked? }.
+ * @param {Array<Object>}           props.options  { value, label }.
  * @param {(value: string) => void} props.onChange Called with the new value.
  */
 export function Segmented( { label, value, options, onChange } ) {
@@ -146,18 +146,6 @@ export function Segmented( { label, value, options, onChange } ) {
 				<Button
 					key={ option.value }
 					aria-pressed={ value === option.value }
-					disabled={ option.locked }
-					accessibleWhenDisabled
-					label={
-						option.locked
-							? sprintf(
-									/* translators: %s: choice, such as "Slide-in". */
-									__( '%s (needs Pro)', 'campaign-bandit' ),
-									option.label
-								)
-							: undefined
-					}
-					showTooltip={ Boolean( option.locked ) }
 					onClick={ () => onChange( option.value ) }
 				>
 					{ option.label }
@@ -212,7 +200,7 @@ export function useOptional( items ) {
  *
  * @param {Object}        props          Props.
  * @param {string}        props.label    Accessible label.
- * @param {Array<Object>} props.items    { id, title, locked? }.
+ * @param {Array<Object>} props.items    { id, title }.
  * @param {Object}        props.optional Helpers from useOptional.
  */
 export function OptionsMenu( { label, items, optional } ) {
@@ -234,16 +222,13 @@ export function OptionsMenu( { label, items, optional } ) {
 								role="menuitemcheckbox"
 								isSelected={ shown }
 								icon={ shown ? 'yes' : undefined }
-								disabled={ item.locked }
 								onClick={ () =>
 									shown
 										? optional.remove( item.id )
 										: optional.add( item.id )
 								}
 							>
-								{ item.locked
-									? `${ item.title } (${ proBadge() })`
-									: item.title }
+								{ item.title }
 							</MenuItem>
 						);
 					} ) }
@@ -303,24 +288,14 @@ export function CopyField( { label, value, help } ) {
 }
 
 /**
- * The "Pro" badge text.
+ * A badge an extension draws on its own controls.
  *
- * @return {string} Badge.
- */
-export const proBadge = () => __( 'Pro', 'campaign-bandit' );
-
-/**
- * The badge for the plan that unlocks a control (FR-25).
+ * This plugin draws no badge with it and holds no text for one: it answers with an
+ * empty string until something else fills it in (decision 0037). It is kept only so
+ * that an extension has one place to render a badge from.
  *
- * @param {string} plan Plan that unlocks it.
- * @return {string} Badge.
+ * @param {string} plan Identifier, as the extension names it.
+ * @return {string} Badge text, or an empty string when nothing answers.
  */
-export const planBadge = ( plan ) => {
-	if ( 'agency_plus' === plan ) {
-		return __( 'Agency Plus', 'campaign-bandit' );
-	}
-	if ( 'agency' === plan ) {
-		return __( 'Agency', 'campaign-bandit' );
-	}
-	return proBadge();
-};
+export const planBadge = ( plan ) =>
+	String( applyFilters( 'campaignbandit.editor.planBadge', '', plan ) );

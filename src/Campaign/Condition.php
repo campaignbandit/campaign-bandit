@@ -25,7 +25,12 @@ final class Condition {
 		'param'   => array( 'equals', 'not_equals', 'contains', 'not_contains', 'starts_with', 'ends_with', 'exists', 'not_exists' ),
 		'device'  => array( 'is', 'is_not' ),
 		'country' => array( 'is', 'is_not' ),
+		'region'  => array( 'is', 'is_not' ),
+		'visitor' => array( 'is', 'is_not' ),
 	);
+
+	/** A role key, as WordPress stores one. */
+	private const ROLE = '/^[a-z0-9_-]{1,60}$/';
 
 	private const PAGE_VALUE = '/^(front|posts_page|archive|search|404|singular(:[a-z0-9_-]{1,40})?|term:[a-z0-9_-]{1,40}:[a-z0-9_%-]{1,200}|child_of:(\d{1,20}|\/[a-z0-9\/_%.~-]{1,200}))$/';
 
@@ -156,10 +161,33 @@ final class Condition {
 					'value' => $values,
 				);
 
+			case 'visitor':
+				// "Visitor is logged in", narrowed by roles when any are given (B1 in
+				// requirements/07). The empty list is meaningful here and is kept: it
+				// means any logged-in visitor, where an empty device or country list
+				// would mean nothing at all.
+				$roles = self::list( $rule['value'] ?? null, static fn ( string $v ): bool => 1 === preg_match( self::ROLE, $v ) );
+				return array(
+					'type'  => 'visitor',
+					'op'    => $op,
+					'value' => array_values( array_unique( $roles ) ),
+				);
+
 			case 'country':
 				$values = array_map( 'strtoupper', self::list( $rule['value'] ?? null, static fn ( string $v ): bool => 1 === preg_match( '/^[A-Za-z]{2}$/', $v ) ) );
 				return array() === $values ? null : array(
 					'type'  => 'country',
+					'op'    => $op,
+					'value' => array_values( array_unique( $values ) ),
+				);
+
+			case 'region':
+				// ISO 3166-2, country and subdivision together ("US-FL"): a subdivision
+				// code means nothing on its own, since "CA" is California in one country
+				// and a country of its own elsewhere (BR-04a).
+				$values = array_map( 'strtoupper', self::list( $rule['value'] ?? null, static fn ( string $v ): bool => 1 === preg_match( '/^[A-Za-z]{2}-[A-Za-z0-9]{1,3}$/', $v ) ) );
+				return array() === $values ? null : array(
+					'type'  => 'region',
 					'op'    => $op,
 					'value' => array_values( array_unique( $values ) ),
 				);

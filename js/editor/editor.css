@@ -322,6 +322,27 @@
 	white-space: normal;
 }
 
+/*
+ * A Visitor rule's roles. A site can have a dozen, and wrapping them across the
+ * sidebar like the three device classes made a ragged block where the joining word
+ * read as part of the first role. One per line instead, under their own lead.
+ */
+.cbandit-roles {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	width: 100%;
+}
+
+.cbandit-roles__lead {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-bottom: 2px;
+	color: #50575e;
+	font-size: 12px;
+}
+
 .cbandit-sentence.cbandit-nowrap {
 	flex-wrap: nowrap;
 }

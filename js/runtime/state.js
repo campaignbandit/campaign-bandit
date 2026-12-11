@@ -54,12 +54,32 @@ export function createStore( storage ) {
 			save();
 		},
 		history: ( campaign ) => data.campaigns[ campaign ] || {},
+		/**
+		 * When each campaign last interrupted this visitor, for the visit-wide limit
+		 * (BR-77). Only auto-opened modals and slide-ins are in here: a campaign the
+		 * visitor opened themselves is not an interruption (BR-16), and bars and
+		 * inline campaigns are not interruptive at all.
+		 *
+		 * @return {Object<string, number>} Campaign ID to timestamp.
+		 */
+		interruptions: () => {
+			const out = {};
+			for ( const [ id, entry ] of Object.entries( data.campaigns ) ) {
+				if ( entry?.lastInterruptAt ) {
+					out[ id ] = entry.lastInterruptAt;
+				}
+			}
+			return out;
+		},
 		offerConvertedAt: ( offer ) => data.offers[ offer ] ?? null,
-		record( campaign, event, now, visitId, offer ) {
+		record( campaign, event, now, visitId, offer, interrupted = false ) {
 			const entry = { ...( data.campaigns[ campaign ] || {} ) };
 			if ( event === 'show' ) {
 				entry.lastShowAt = now;
 				entry.lastShowVisit = visitId;
+				if ( interrupted ) {
+					entry.lastInterruptAt = now;
+				}
 			} else if ( event === 'dismiss' ) {
 				entry.dismissedAt = now;
 			} else if ( event === 'convert' ) {

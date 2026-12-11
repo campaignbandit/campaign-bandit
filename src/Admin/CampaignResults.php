@@ -10,15 +10,17 @@
 
 namespace CampaignBandit\Admin;
 
+use CampaignBandit\Site\ModeStore;
+use CampaignBandit\Site\SiteMode;
 use CampaignBandit\Campaign\Campaign;
 use CampaignBandit\Database\Schema;
 use CampaignBandit\Leads\LeadFilter;
 use CampaignBandit\Leads\LeadRepository;
-use CampaignBandit\Licensing\Plan;
 use CampaignBandit\Metrics\Figures;
 use CampaignBandit\Metrics\LineChart;
 use CampaignBandit\Publishing\Deployment;
 use CampaignBandit\Publishing\DeploymentRepository;
+use CampaignBandit\Security\Capabilities;
 
 /**
  * Figures, chart and leads for one campaign.
@@ -28,13 +30,10 @@ final class CampaignResults {
 	public const RANGES = array( '7', '30', 'version' );
 
 	/**
-	 * The chosen range: 7 or 30 days, or since the live version went live (Pro and above).
+	 * The chosen range: 7 or 30 days, or since the live version went live.
 	 */
 	public static function range(): string {
-		$range = isset( $_GET['range'] ) ? sanitize_key( $_GET['range'] ) : '7'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view.
-		if ( 'version' === $range && ! Plan::current()->includes( Plan::Pro ) ) {
-			return '7';
-		}
+		$range = ViewState::key( 'range' );
 		return in_array( $range, self::RANGES, true ) ? $range : '7';
 	}
 
@@ -73,7 +72,7 @@ final class CampaignResults {
 	 * @param string $uid Campaign ULID.
 	 */
 	private static function live_since( string $uid ): ?string {
-		if ( ! Plan::current()->is_hub_plan() ) {
+		if ( SiteMode::Hub !== ModeStore::current() ) {
 			$deployment = ( new DeploymentRepository() )->find( $uid, 0 );
 			return $deployment?->published_at;
 		}
@@ -104,7 +103,7 @@ final class CampaignResults {
 	 */
 	public static function counts( string $uid, string $first, int $days ): array {
 		global $wpdb;
-		$hub  = Plan::current()->is_hub_plan();
+		$hub  = SiteMode::Hub === ModeStore::current();
 		$last = gmdate( 'Y-m-d', (int) strtotime( $first . ' 12:00:00 UTC' ) + ( $days - 1 ) * DAY_IN_SECONDS );
 		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->prepare(
@@ -164,24 +163,22 @@ final class CampaignResults {
 			$compare = sprintf( _n( 'on previous %d day', 'on previous %d days', $period['days'], 'campaign-bandit' ), $period['days'] );
 		}
 		$last = end( $series );
-		$hub  = Plan::current()->is_hub_plan();
-		if ( LeadsScreen::delivery_enabled() ) {
-			self::count_split( $campaign->uid, $period['first'], (string) $last['day'] );
-		}
+		$hub  = SiteMode::Hub === ModeStore::current();
+		self::count_split( $campaign->uid, $period['first'], (string) $last['day'] );
 		$ranges = array(
-			'7'  => __( 'Last 7 days', 'campaign-bandit' ),
-			'30' => __( 'Last 30 days', 'campaign-bandit' ),
+			'7'       => __( 'Last 7 days', 'campaign-bandit' ),
+			'30'      => __( 'Last 30 days', 'campaign-bandit' ),
+			// Every install publishes versions and counts per version, so every install
+			// can report on the live one (decision 0044).
+			'version' => __( 'This version', 'campaign-bandit' ),
 		);
-		if ( Plan::current()->includes( Plan::Pro ) ) {
-			$ranges['version'] = __( 'This version', 'campaign-bandit' );
-		}
 		$format = static fn ( string $day ): string => wp_date( 'M j', (int) strtotime( $day . ' 12:00:00 UTC' ), new \DateTimeZone( 'UTC' ) );
 		?>
 		<div class="cbandit-results">
 			<div class="cbandit-results__head">
 				<div class="cbandit-range" role="group" aria-label="<?php esc_attr_e( 'Date range', 'campaign-bandit' ); ?>">
 					<?php
-					$tab = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view.
+					$tab = ViewState::key( 'tab' );
 					foreach ( $ranges as $value => $label ) :
 						$current = (string) $value === $range;
 						$href    = CampaignScreen::url(
@@ -247,7 +244,8 @@ final class CampaignResults {
 	}
 
 	/**
-	 * Delivered, retrying and failed leads in the range (Pro and above, S12).
+	 * Delivered, retrying and failed leads in the range (S12), or '' when none of the
+	 * leads in it was sent anywhere.
 	 *
 	 * @var string
 	 */
@@ -280,13 +278,17 @@ final class CampaignResults {
 			/* translators: %s: number of leads. */
 			'stored_only' => __( '%s stored only', 'campaign-bandit' ),
 		);
+		$sent   = 0;
 		foreach ( $labels as $status => $label ) {
 			$count = $repo->count( new LeadFilter( status: $status, campaign: $uid, from: $first, to: $last ), wp_timezone() );
 			if ( $count > 0 ) {
 				$parts[] = sprintf( $label, number_format_i18n( $count ) );
+				$sent   += 'stored_only' === $status ? 0 : $count;
 			}
 		}
-		self::$split = implode( ' · ', $parts );
+		// A split is worth showing when a lead was sent somewhere; when every lead was
+		// only stored, the plain sentence says it better (decision 0055).
+		self::$split = $sent > 0 ? implode( ' · ', $parts ) : '';
 	}
 
 	/**
@@ -299,7 +301,7 @@ final class CampaignResults {
 	 */
 	private static function note( string $measure, array $totals, array $change, string $compare ): string {
 		if ( 'leads' === $measure ) {
-			return LeadsScreen::delivery_enabled() ? self::delivery_split() : __( 'Stored on this site', 'campaign-bandit' );
+			return '' !== self::delivery_split() ? self::delivery_split() : __( 'Stored on this site', 'campaign-bandit' );
 		}
 		if ( 'views' === $measure && 0 === $totals['views'] ) {
 			return __( 'No views yet', 'campaign-bandit' );
@@ -433,6 +435,12 @@ final class CampaignResults {
 	 * @param Campaign $campaign Campaign.
 	 */
 	public static function render_leads( Campaign $campaign ): void {
+		// Checked here as well as where the tab is offered: names and emails must not
+		// depend on every caller remembering to ask (BR-70).
+		if ( ! current_user_can( Capabilities::VIEW_LEADS ) ) {
+			echo '<p class="cbandit-muted">' . esc_html__( 'You are not allowed to see leads.', 'campaign-bandit' ) . '</p>';
+			return;
+		}
 		$period = self::period( $campaign->uid, self::range() );
 		$last   = gmdate( 'Y-m-d', (int) strtotime( $period['first'] . ' 12:00:00 UTC' ) + ( $period['days'] - 1 ) * DAY_IN_SECONDS );
 		$filter = new LeadFilter( campaign: $campaign->uid, from: $period['first'], to: $last );

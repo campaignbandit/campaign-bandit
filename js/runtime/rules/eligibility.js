@@ -6,7 +6,11 @@
 import { evaluateUrl } from './url.js';
 import { evaluateSchedules } from './visitor.js';
 import { evaluateCondition } from './conditions.js';
-import { evaluateFrequency, evaluateSuppression } from './history.js';
+import {
+	evaluateFrequency,
+	evaluateSuppression,
+	evaluateVisitLimit,
+} from './history.js';
 
 export const INTERRUPTIVE = [ 'modal', 'slide_in' ];
 
@@ -107,6 +111,20 @@ export function evaluate( deployment, context, { byClick = false } = {} ) {
 					),
 			]
 		);
+		// The site's own cap, after the campaign's (BR-77). Last, so a campaign blocked
+		// by its own rules is explained by those rather than by the site's.
+		if ( INTERRUPTIVE.includes( deployment.format ) ) {
+			steps.push( [
+				'site_limit',
+				() =>
+					evaluateVisitLimit(
+						context.visitLimit,
+						deployment.campaign,
+						context.interruptions || {},
+						context.now
+					),
+			] );
+		}
 	}
 
 	for ( const [ check, run ] of steps ) {

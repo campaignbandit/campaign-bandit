@@ -14,7 +14,7 @@ namespace CampaignBandit\Connect;
 /**
  * Structure shape, limits and hash.
  *
- * @phpstan-type Structure array{post_types: array<int, array{name: string, label: string}>, taxonomies: array<int, array{name: string, label: string, post_types: array<int, string>, terms: array<int, array{slug: string, name: string, count: int}>, partial: bool}>, pages: array<int, array{id: int, title: string, path: string, parent: int}>, pages_partial: bool}
+ * @phpstan-type Structure array{post_types: array<int, array{name: string, label: string}>, taxonomies: array<int, array{name: string, label: string, post_types: array<int, string>, terms: array<int, array{slug: string, name: string, count: int}>, partial: bool}>, pages: array<int, array{id: int, title: string, path: string, parent: int}>, pages_partial: bool, roles?: array<int, array{name: string, label: string}>}
  */
 final class SiteStructure {
 
@@ -88,6 +88,20 @@ final class SiteStructure {
 		}
 		if ( count( (array) ( $raw['pages'] ?? array() ) ) > self::MAX_PAGES ) {
 			$out['pages_partial'] = true;
+		}
+		// Roles by key (BR-76), so a hub can say which sites lack one a rule names. Absent
+		// from a site that has not reported them yet, which is not the same as none.
+		if ( is_array( $raw['roles'] ?? null ) ) {
+			$out['roles'] = array();
+			foreach ( array_slice( $raw['roles'], 0, self::MAX_TYPES ) as $role ) {
+				$name = is_array( $role ) ? self::key( $role['name'] ?? null ) : null;
+				if ( null !== $name ) {
+					$out['roles'][] = array(
+						'name'  => $name,
+						'label' => self::text( $role['label'] ?? '', $name ),
+					);
+				}
+			}
 		}
 		return $out;
 	}

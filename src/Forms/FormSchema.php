@@ -113,7 +113,7 @@ final class FormSchema {
 	 */
 	public static function suggest_key( string $label ): string {
 		$key = strtolower( trim( (string) preg_replace( '/[^A-Za-z0-9]+/', '_', $label ), '_' ) );
-		if ( '' === $key || ! ctype_alpha( $key[0] ) ) {
+		if ( '' === $key || 1 !== preg_match( '/^[a-z]/', $key ) ) {
 			$key = 'field_' . $key;
 		}
 		return substr( rtrim( $key, '_' ), 0, 64 );

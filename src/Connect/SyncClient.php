@@ -243,6 +243,7 @@ final class SyncClient {
 	 */
 	private static function environment(): array {
 		global $wp_version;
+		$geo = \CampaignBandit\Geo\GeoCapability::reported();
 		return array(
 			'php'             => PHP_VERSION,
 			'wordpress'       => (string) $wp_version,
@@ -250,6 +251,17 @@ final class SyncClient {
 			// The cookie consent tool on this site, or '' (BR-48).
 			'consent_tool'    => \CampaignBandit\Privacy\ConsentTools::detect(),
 			'timezone'        => wp_timezone_string(),
+			// Whether this site's CDN tells it where visitors are (BR-04a). Learned from
+			// visitors' own requests, since a sync has no visitor behind it.
+			//
+			// Flat booleans, not the array they come as: the hub keeps scalars only, and
+			// quietly dropped the array -- so every site looked like one that had never
+			// reported, and the warning this exists for never appeared on any of them.
+			// Widening what the hub accepts would be the wrong way round; a site posting
+			// nested data it invents is what that rule is there to refuse.
+			'geo_country'     => $geo['country'],
+			'geo_region'      => $geo['region'],
+			'geo_checked'     => $geo['checked'],
 			'local_campaigns' => count( array_filter( ( new \CampaignBandit\Publishing\DeploymentRepository() )->live( 0 ), static fn ( $d ): bool => ! PackageApplier::is_hub_campaign( $d->campaign_uid ) ) ),
 			// Leads waiting to reach the hub, and leads that gave up after 7 days (BR-41).
 			'held_leads'      => ( new \CampaignBandit\Leads\LeadRepository() )->count_forward( ForwardPolicy::PENDING ),

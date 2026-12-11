@@ -3,6 +3,15 @@
  * the rules are unit-tested.
  */
 
+/** The roles every WordPress site has. */
+const BUILT_IN_ROLES = [
+	'administrator',
+	'editor',
+	'author',
+	'contributor',
+	'subscriber',
+];
+
 /**
  * Whether a rule names content a client site may not have: a parent page, a category
  * or tag, a custom post type, or a URL path. Front page, search, Page, Post and the
@@ -14,6 +23,14 @@
 export function dependsOnSite( rule ) {
 	if ( rule.type === 'path' ) {
 		return true;
+	}
+	// A Visitor rule (BR-76) matches a role by its key. WordPress's own five exist on
+	// every site; a role a plugin made may not, and a key the site lacks never matches
+	// and says nothing — the silent failure requirements/08 exists to remove.
+	if ( rule.type === 'visitor' ) {
+		return ( rule.value || [] ).some(
+			( role ) => ! BUILT_IN_ROLES.includes( String( role ) )
+		);
 	}
 	if ( rule.type !== 'page' ) {
 		return false;

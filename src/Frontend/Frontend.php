@@ -24,8 +24,15 @@ use CampaignBandit\Support\Ulid;
  */
 final class Frontend {
 
-	public const HANDLE    = 'campaign-bandit-runtime';
-	public const SHORTCODE = 'campaign_bandit';
+	public const HANDLE = 'campaign-bandit-runtime';
+
+	/**
+	 * Style handle the campaigns' block-support CSS is attached to. Registered with no
+	 * stylesheet of its own: it exists so generated CSS can be enqueued rather than
+	 * printed inline.
+	 */
+	public const STYLE_HANDLE = 'campaign-bandit-campaign';
+	public const SHORTCODE    = 'campaign_bandit';
 
 	/**
 	 * Hook into WordPress.
@@ -36,13 +43,43 @@ final class Frontend {
 	}
 
 	/**
-	 * Enqueue the runtime while a deployment is live. Deferred, so it never blocks rendering (05 §3).
+	 * Whether a visitor's page carries the runtime (decisions 0036, 0045).
+	 *
+	 * Three reasons, and they are separate facts rather than one overloaded flag.
+	 *
+	 * **This site has published before.** A page cached while nothing was live carries no
+	 * runtime, so publishing could not reach it and it went on showing the quiet state
+	 * until the cache expired -- hours, against BR-30's sixty seconds. The runtime is what
+	 * lets a stale page correct itself.
+	 *
+	 * **This site is connected to a hub.** Pairing, not the first publish, is when a site
+	 * becomes one that campaigns are coming to, and the gap between the two is where this
+	 * broke. A client site's own pages sit in its page cache from before it was paired; if
+	 * the runtime only arrives with the first publish, those pages never get it, and on a
+	 * host whose cache nothing purges the first campaign shows to nobody until the entry
+	 * expires. Two of two xCloud sites failed exactly that on Nov 30, 2026
+	 * (`docs/remote-matrix.md`). Purging was the obvious answer and would not have worked:
+	 * a server-level cache listens to none of the actions a plugin can fire. Loading from
+	 * pairing closes the window instead of chasing it, and costs a deferred 15 KB on a
+	 * site the agency paired because campaigns are coming. 05 §3 caps that script at
+	 * 15 KB compressed for a page with no eligible campaign; it does not ask for none.
+	 *
+	 * **A preview link** (FR-28) needs it where nothing is live yet.
+	 */
+	private static function wanted(): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides whether to load the script; the token is checked by the REST route.
+		if ( isset( $_GET[ \CampaignBandit\Preview\PreviewService::PARAM ] ) ) {
+			return true;
+		}
+		return (bool) get_option( PackageWriter::OPTION_EVER_LIVE ) || null !== Connection::get();
+	}
+
+	/**
+	 * Enqueue the runtime, deferred so it never blocks rendering (05 §3).
 	 */
 	public static function enqueue(): void {
 		$file = CAMPAIGNBANDIT_DIR . '/build/runtime.js';
-		// A preview link (FR-28) needs the runtime even where nothing is live yet.
-		$preview = isset( $_GET[ \CampaignBandit\Preview\PreviewService::PARAM ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides whether to load the script; the token is checked by the REST route.
-		if ( ( ! $preview && ! get_option( PackageWriter::OPTION_HAS_LIVE ) ) || ! file_exists( $file ) ) {
+		if ( ! self::wanted() || ! file_exists( $file ) ) {
 			return;
 		}
 
@@ -58,7 +95,7 @@ final class Frontend {
 		);
 		wp_add_inline_script(
 			self::HANDLE,
-			'window.campaignBanditConfig=' . wp_json_encode( self::config() ) . ';window.campaignBanditPage=' . wp_json_encode( self::page_facts() ) . ';',
+			'window.campaignBanditConfig=' . wp_json_encode( self::config() ) . ';window.campaignBanditPage=' . wp_json_encode( self::page_facts() ) . ';window.campaignBanditVisitor=' . wp_json_encode( self::visitor_facts() ) . ';',
 			'before'
 		);
 		// Styles of the core blocks campaigns use (cover, columns, buttons…), which this
@@ -68,6 +105,26 @@ final class Frontend {
 				wp_enqueue_style( 'wp-block-' . $name );
 			}
 		}
+	}
+
+	/**
+	 * Add one campaign's block-support CSS to the style queue.
+	 *
+	 * The handle carries no stylesheet of its own; it exists to hang inline styles on,
+	 * which is the documented way to enqueue CSS a plugin generates. Several inline
+	 * campaigns on one page each add their own, and WordPress concatenates them.
+	 *
+	 * @param string $css The CSS, or '' when the version needs none.
+	 */
+	public static function enqueue_campaign_css( string $css ): void {
+		if ( '' === $css ) {
+			return;
+		}
+		if ( ! wp_style_is( self::STYLE_HANDLE, 'registered' ) ) {
+			wp_register_style( self::STYLE_HANDLE, false, array(), CAMPAIGNBANDIT_VERSION );
+		}
+		wp_enqueue_style( self::STYLE_HANDLE );
+		wp_add_inline_style( self::STYLE_HANDLE, $css );
 	}
 
 	/**
@@ -106,6 +163,30 @@ final class Frontend {
 		}
 
 		return $facts;
+	}
+
+	/**
+	 * Who is looking, for the Visitor rule (B1 in requirements/07).
+	 *
+	 * Unlike `page_facts()`, this is **not** the same for every visitor, and it is kept
+	 * separate for that reason rather than folded in there. It is safe in a cached page
+	 * because a page cache does not serve a logged-in visitor's page to a logged-out
+	 * one: WordPress sets a `wordpress_logged_in_` cookie, and every cache plugin and
+	 * CDN in `docs/environment-matrix.md` bypasses the cache when it is present. A cache
+	 * that did not would already be serving the admin bar and other people's nonces,
+	 * which is a broken cache rather than a case to design around.
+	 *
+	 * Roles are the keys WordPress stores, not display names, so a rule written on a hub
+	 * matches on a client site as long as the role key exists there.
+	 *
+	 * @return array{loggedIn: bool, roles: string[]}
+	 */
+	public static function visitor_facts(): array {
+		$user = wp_get_current_user();
+		return array(
+			'loggedIn' => is_user_logged_in(),
+			'roles'    => array_values( array_map( 'strval', (array) $user->roles ) ),
+		);
 	}
 
 	/**
@@ -180,7 +261,14 @@ final class Frontend {
 		// Render the live version here, so the space is reserved before the runtime runs (05 §3).
 		$version = Plugin::live_version( $uid );
 		if ( null === $version ) {
-			return '';
+			// An empty slot rather than nothing at all (decision 0036). A page cached
+			// while this campaign was switched off still has somewhere for the runtime
+			// to put it when it comes back; version 0 never matches a real one, so the
+			// runtime always fetches the content rather than trusting what is there.
+			return sprintf(
+				'<div class="cbandit-slot" data-cbandit-campaign="%s" data-cbandit-version="0"></div>',
+				esc_attr( $uid )
+			);
 		}
 		// ...but not on a page this campaign can never show on, whoever the visitor is
 		// (decision 0032). Page and path rules depend only on the URL, so the answer is
@@ -190,11 +278,15 @@ final class Frontend {
 		if ( PageDecision::never_here( $version->settings->get( 'condition' ), self::page_facts(), self::current_path() ) ) {
 			return '';
 		}
+		// The block-support CSS is enqueued, not printed as an element beside the
+		// markup: WordPress.org asks that a plugin's styles go through the style queue,
+		// and a late enqueue still reaches the page through print_late_styles().
+		self::enqueue_campaign_css( PackageWriter::content_css( $version ) );
 		return sprintf(
 			'<div class="cbandit-slot" data-cbandit-campaign="%s" data-cbandit-version="%d">%s</div>',
 			esc_attr( $uid ),
 			$version->number,
-			PackageWriter::content_html( $version )
+			PackageWriter::content_markup( $version )
 		);
 	}
 }

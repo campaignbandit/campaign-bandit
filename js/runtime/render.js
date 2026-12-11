@@ -5,7 +5,16 @@
  * with prefers-reduced-motion they appear without any. A bar pushes the page rather
  * than covering it, and a top bar can sit below a sticky header (FR-22). On phones a
  * modal becomes a bottom sheet.
+ *
+ * Right to left (05 §10): the campaign inherits the page's direction, so its text and
+ * layout follow it. The close button sits at the inline end, which is the right in
+ * English and the left in Arabic — it belongs to the reading order, not to a side of
+ * the screen. A slide-in's corner does not: "bottom right" is a place the author chose
+ * for it, and moving it because the site reads the other way would put the campaign
+ * somewhere nobody asked for.
  */
+
+import { startCountdowns } from './countdown.js';
 
 const FOCUSABLE =
 	'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -31,11 +40,19 @@ const CSS = `
 .cbandit-bar .cbandit-content{width:100%}
 .cbandit-bar .cbandit-form-wrap{flex:0 1 420px}
 .cbandit-bar-top{top:var(--cbandit-top-offset,0)}.cbandit-bar-bottom{bottom:0}
-.cbandit-hp{position:absolute!important;left:-9999px!important}
+.cbandit-hp{position:absolute!important;left:-9999px!important;top:-9999px!important}
 .cbandit [hidden],.cbandit-inline [hidden]{display:none!important}
 .cbandit-after:focus{outline:none}
 .wp-block-column:has(>.cbandit-after:not([hidden])){display:flex;flex-direction:column;justify-content:center}
 .cbandit-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cbandit-countdown{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;margin:16px 0}
+.cbandit-countdown__label{width:100%;font-size:.875em}
+.cbandit-countdown__parts{display:flex;gap:12px}
+.cbandit-countdown__part{display:flex;flex-direction:column;align-items:center;min-width:2.5em}
+.cbandit-countdown__value{font-size:1.75em;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.cbandit-countdown__unit{font-size:.75em;opacity:.7}
+.cbandit-countdown--boxed .cbandit-countdown__part{padding:8px 10px;border:1px solid currentColor;border-radius:2px;opacity:.999}
+.cbandit-countdown--ended{display:none}
 .cbandit-form{display:flex;flex-direction:row;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}
 .cbandit-form>*{flex:1 1 100%}
 .cbandit-form>.cbandit-field{flex:1 1 180px}
@@ -65,8 +82,8 @@ fieldset.cbandit-field{border:0;padding:0;min-width:0}
 .cbandit-field input:not([type=checkbox]):not([type=radio]){display:block;width:100%}
 .cbandit-error{margin:4px 0 0;color:#b32d2e}
 .cbandit-form-status:empty{display:none}
-.cbandit-close{position:absolute;z-index:2;top:12px;right:12px;width:44px;height:44px;padding:0;border:0;background:#fff;color:#1d2327;font-size:26px;line-height:1;cursor:pointer}
-.cbandit-bar .cbandit-close{top:50%;right:8px;margin-top:-22px;background:transparent;color:inherit}
+.cbandit-close{position:absolute;z-index:2;top:12px;inset-inline-end:12px;width:44px;height:44px;padding:0;border:0;background:#fff;color:#1d2327;font-size:26px;line-height:1;cursor:pointer}
+.cbandit-bar .cbandit-close{top:50%;inset-inline-end:8px;margin-top:-22px;background:transparent;color:inherit}
 .is-style-cbandit-dismiss .wp-block-button__link{background:none!important;color:inherit!important;padding:8px 4px!important;text-decoration:underline;border:0}
 .cbandit-styled .cbandit-panel,.cbandit-inline.cbandit-styled{font-family:var(--cbandit-font);color:var(--cbandit-text);background:var(--cbandit-bg);border-radius:var(--cbandit-radius)}
 .cbandit-styled :is(h1,h2,h3,h4,h5,h6){font-family:var(--cbandit-heading-font);color:inherit}
@@ -497,11 +514,14 @@ export function show(
 			? lockScroll( doc )
 			: () => {};
 
+	const stopWhenClosed = [];
+
 	function close( reason ) {
 		if ( closed ) {
 			return;
 		}
 		closed = true;
+		stopWhenClosed.forEach( ( stop ) => stop() );
 		doc.removeEventListener( 'keydown', onKey );
 		root.remove();
 		unlock();
@@ -557,6 +577,14 @@ export function show(
 	if ( format === 'modal' ) {
 		( panel.querySelector( FOCUSABLE ) || panel ).focus();
 	}
+
+	// Countdowns start once the campaign is on the page, and a campaign set to end at
+	// zero closes itself the way a visitor's own dismissal does not: the offer ran out
+	// rather than being turned down, so it is not recorded as a dismissal (BR-78).
+	const stopCountdowns = startCountdowns( content, {
+		onEnded: () => close( 'ended' ),
+	} );
+	stopWhenClosed.push( stopCountdowns );
 
 	return { element: root, close };
 }

@@ -76,7 +76,7 @@ final class RequestSigner {
 		$nonce     = (string) ( $headers[ strtolower( self::HEADER_NONCE ) ] ?? '' );
 		$signature = (string) ( $headers[ strtolower( self::HEADER_SIGNATURE ) ] ?? '' );
 
-		if ( ! ctype_digit( $timestamp ) || abs( $now - (int) $timestamp ) > self::WINDOW ) {
+		if ( 1 !== preg_match( '/^\d+$/D', $timestamp ) || abs( $now - (int) $timestamp ) > self::WINDOW ) {
 			return false;
 		}
 		if ( 1 !== preg_match( '/^[0-9a-f]{32}$/', $nonce ) ) {

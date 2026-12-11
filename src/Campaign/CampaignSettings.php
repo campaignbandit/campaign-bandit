@@ -9,6 +9,8 @@
 
 namespace CampaignBandit\Campaign;
 
+use CampaignBandit\Blocks\Countdown;
+
 use CampaignBandit\Notifications\LeadEmailRules;
 use CampaignBandit\Support\Ulid;
 
@@ -165,8 +167,15 @@ final class CampaignSettings {
 			// buttons and links, and that site's own words for the campaign's text.
 			'brand'                     => CampaignStyles::color( $raw['brand'] ?? '' ),
 			'text'                      => LanguageCopy::normalise( $raw['text'] ?? null ),
+			// Override-only (BR-78): one site's own deadline for every Countdown block
+			// in this campaign. '' leaves the blocks' own date alone, which is what the
+			// campaign set and what every other site runs.
+			'countdown_deadline'        => Countdown::clean_deadline( $raw['countdown_deadline'] ?? '' ),
 			// Campaign styles (FR-27, decision 0025): off inherits each site's theme.
 			'styles'                    => CampaignStyles::normalise( $raw['styles'] ?? null ),
+			// The campaign's own CSS (decision 0047), for a layout its blocks cannot
+			// describe. Cleaned here and kept to this campaign when it is rendered.
+			'css'                       => CampaignCss::clean( $raw['css'] ?? null ),
 			// The starter pattern the campaign began from, so its defaults apply once.
 			'pattern'                   => is_string( $raw['pattern'] ?? null ) && 1 === preg_match( '/^[a-z0-9-]{1,64}$/', $raw['pattern'] ) ? $raw['pattern'] : '',
 		);

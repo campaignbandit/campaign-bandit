@@ -3,7 +3,7 @@
  * The Leads screen (S6, FR-54): list, detail panel, CSV export and delete.
  *
  * Standalone and Free sites show the list and detail; the delivery log comes with
- * webhook delivery (M2). The display explanation shows on Pro and above (FR-50).
+ * webhook delivery (M2). A lead's display explanation shows when it has one (FR-50).
  *
  * @package CampaignBandit
  */
@@ -17,7 +17,6 @@ use CampaignBandit\Leads\LeadCsv;
 use CampaignBandit\Leads\LeadFilter;
 use CampaignBandit\Leads\LeadManager;
 use CampaignBandit\Leads\LeadSource;
-use CampaignBandit\Licensing\Plan;
 use CampaignBandit\Plugin;
 use CampaignBandit\Security\Capabilities;
 use CampaignBandit\Settings\DataSettings;
@@ -32,6 +31,54 @@ final class LeadsScreen {
 
 	private const EXPORT_ACTION = 'campaignbandit_export_leads';
 	private const DELETE_ACTION = 'campaignbandit_delete_lead';
+
+	/**
+	 * Whose leads these are, when they are one client's.
+	 *
+	 * The dropdown below says which client is chosen, and a dropdown is a control rather
+	 * than an answer: arriving here from a client's page, the list looked like every
+	 * lead on the hub. This says what is being shown, and offers the two ways out --
+	 * back to the client, or widen to all of them.
+	 *
+	 * @param LeadFilter $filter The list filter.
+	 */
+	private static function render_scope( LeadFilter $filter ): void {
+		if ( null === $filter->client ) {
+			return;
+		}
+		$name = self::clients()[ $filter->client ] ?? '';
+		if ( '' === $name ) {
+			return;
+		}
+		/**
+		 * Filters the link back to a client's own page (S6, hub). The add-on answers
+		 * with its Clients screen; a site that is not a hub has no such page.
+		 *
+		 * @param string $url    URL, or '' for none.
+		 * @param int    $client Client (workspace) ID.
+		 */
+		$back  = (string) apply_filters( 'campaignbandit_lead_client_link', '', $filter->client );
+		$every = $filter->to_query_args();
+		unset( $every['client'] );
+		$all = self::url( $every );
+		?>
+		<p class="cbandit-leads-scope">
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: %s: a client's name. */
+					__( 'Showing leads from the sites of %s.', 'campaign-bandit' ),
+					$name
+				)
+			);
+			?>
+			<?php if ( '' !== $back ) : ?>
+				<a href="<?php echo esc_url( $back ); ?>"><?php esc_html_e( 'Open this client', 'campaign-bandit' ); ?></a>
+			<?php endif; ?>
+			<a href="<?php echo esc_url( $all ); ?>"><?php esc_html_e( 'Show every client', 'campaign-bandit' ); ?></a>
+		</p>
+		<?php
+	}
 
 	/**
 	 * Hook into WordPress.
@@ -76,8 +123,7 @@ final class LeadsScreen {
 
 		self::handle_bulk();
 
-		wp_enqueue_style( 'campaign-bandit-admin', plugins_url( 'assets/admin.css', CAMPAIGNBANDIT_FILE ), array(), CAMPAIGNBANDIT_VERSION );
-		wp_enqueue_script( 'campaign-bandit-admin', plugins_url( 'assets/admin.js', CAMPAIGNBANDIT_FILE ), array(), CAMPAIGNBANDIT_VERSION, array( 'in_footer' => true ) );
+		AdminStyle::enqueue();
 	}
 
 	/**
@@ -86,6 +132,11 @@ final class LeadsScreen {
 	 * @param array<string, string> $args Query values.
 	 */
 	public static function url( array $args = array() ): string {
+		// A filter is view state and carries its nonce. The open lead alone does not:
+		// that is what an email links to (see ViewState).
+		if ( array() !== array_diff_key( $args, array( 'lead' => '' ) ) ) {
+			$args = ViewState::args( $args );
+		}
 		return add_query_arg(
 			array_merge(
 				array(
@@ -106,7 +157,7 @@ final class LeadsScreen {
 	public static function export_url( LeadFilter $filter ): string {
 		return wp_nonce_url(
 			add_query_arg(
-				array_merge( array( 'action' => self::EXPORT_ACTION ), array_map( 'rawurlencode', $filter->to_query_args() ) ),
+				array_merge( array( 'action' => self::EXPORT_ACTION ), array_map( 'rawurlencode', ViewState::args( $filter->to_query_args() ) ) ),
 				admin_url( 'admin-post.php' )
 			),
 			self::EXPORT_ACTION
@@ -114,23 +165,13 @@ final class LeadsScreen {
 	}
 
 	/**
-	 * Whether webhook delivery is available here, which adds the Delivered, Retrying
-	 * and Failed filters (the add-on turns it on for Pro and above).
-	 */
-	public static function delivery_enabled(): bool {
-		/**
-		 * Filters whether lead delivery statuses apply on this site.
-		 *
-		 * @param bool $enabled Default false.
-		 */
-		return (bool) apply_filters( 'campaignbandit_delivery_enabled', false );
-	}
-
-	/**
 	 * The lead open in the detail panel, or ''.
 	 */
 	public static function open_lead(): string {
-		$uid = isset( $_GET['lead'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_GET['lead'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view.
+		// No nonce: a new-lead email links here, and an email cannot carry one. The value
+		// only chooses which lead to open, it must be a valid ID, and the screen checks
+		// the leads capability before it shows anything.
+		$uid = isset( $_GET['lead'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_GET['lead'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- see above.
 		return Ulid::is_valid( $uid ) ? $uid : '';
 	}
 
@@ -162,9 +203,40 @@ final class LeadsScreen {
 	 * The list filter from the request. The open lead is not a list filter.
 	 */
 	private static function list_filter(): LeadFilter {
-		$query = wp_unslash( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only filters.
-		unset( $query['lead'] );
-		$filter = LeadFilter::from_request( is_array( $query ) ? $query : array() );
+		return self::within_client( LeadFilter::from_request( self::filter_query( false ) ) );
+	}
+
+	/**
+	 * The filter values in the address, each read by name and sanitized as it is read.
+	 *
+	 * The one reader for the list and the export, so the two cannot disagree about what
+	 * a value is, and what the export writes to the audit trail is what was sanitized
+	 * here. `LeadFilter::from_request()` then validates each value for what it has to
+	 * be: a known status, a real date, a valid ID.
+	 *
+	 * @param bool $with_lead Whether to read the one-lead filter, which an export uses.
+	 * @return array<string, string>
+	 */
+	private static function filter_query( bool $with_lead ): array {
+		$query = array();
+		foreach ( array( 'status', 's', 'campaign', 'from', 'to', 'site', 'client' ) as $key ) {
+			$query[ $key ] = ViewState::text( $key );
+		}
+		if ( $with_lead ) {
+			$query['lead'] = ViewState::text( 'lead' );
+		}
+		return $query;
+	}
+
+	/**
+	 * A filter naming a client, narrowed to that client's sites.
+	 *
+	 * Every way of reading leads has to go through here, because a client filter means
+	 * nothing to the query until it has been turned into sites.
+	 *
+	 * @param LeadFilter $filter The filter as asked for.
+	 */
+	private static function within_client( LeadFilter $filter ): LeadFilter {
 		if ( null === $filter->client ) {
 			return $filter;
 		}
@@ -194,7 +266,17 @@ final class LeadsScreen {
 	}
 
 	/**
-	 * A delivery status as a tinted label with a dot (look rules: never colour alone).
+	 * What became of a lead, as one tinted label with a dot (look rules: never colour
+	 * alone).
+	 *
+	 * One label, never two. Where a lead has destinations, they are the answer and the
+	 * notification email is detail for the panel. Where it has none, the email is the
+	 * only thing that happened to the lead, so it is what the label says — otherwise a
+	 * site with no webhook reads "Stored only" on every row while its owner is in fact
+	 * emailed each one.
+	 *
+	 * The stored status is unchanged either way (BR-117): this reads `notified` for the
+	 * wording only, and the filters still count by status alone.
 	 *
 	 * @param array<string, mixed> $lead Lead row.
 	 */
@@ -206,13 +288,41 @@ final class LeadsScreen {
 				'sending'   => array( __( 'Sending', 'campaign-bandit' ), 'neutral' ),
 				'retrying'  => array( __( 'Retrying', 'campaign-bandit' ), 'attention' ),
 				'failed'    => array( __( 'Failed', 'campaign-bandit' ), 'bad' ),
-				default     => array( __( 'Stored only', 'campaign-bandit' ), 'neutral' ),
+				default     => self::stored_label( $lead ),
 			};
 		if ( ! empty( $lead['delivered_by_site'] ) && empty( $lead['is_test'] ) ) {
 			/* translators: %s: delivery status the site reported, such as "Delivered". */
 			$label = sprintf( __( 'Delivered by site · %s', 'campaign-bandit' ), $label );
 		}
 		return sprintf( '<span class="cbandit-status cbandit-status--%1$s">%2$s</span>', esc_attr( $tone ), esc_html( $label ) );
+	}
+
+	/**
+	 * The label for a lead that reached no destination: what happened to it instead.
+	 *
+	 * "Stored only" is the truth when nothing else was done with the lead, and only
+	 * then. A lead whose notification email went out was not merely stored, and saying
+	 * so is the whole point of this (`docs/product-backlog.md` §1).
+	 *
+	 * A lead a connected site delivered keeps the status that site reported: the email
+	 * here is the hub's, and "Delivered by site · Emailed" would say nothing true about
+	 * either end.
+	 *
+	 * @param array<string, mixed> $lead Lead row.
+	 * @return array{0: string, 1: string} Label and tone.
+	 */
+	private static function stored_label( array $lead ): array {
+		$stored = array( __( 'Stored only', 'campaign-bandit' ), 'neutral' );
+		if ( ! empty( $lead['delivered_by_site'] ) ) {
+			return $stored;
+		}
+		return match ( (string) ( $lead['notified'] ?? '' ) ) {
+			// Neutral, not good: the lead reached an inbox, but BR-117 does not count it
+			// as having reached a destination, and green here would claim that it did.
+			'sent'   => array( __( 'Emailed', 'campaign-bandit' ), 'neutral' ),
+			'failed' => array( __( 'Email failed', 'campaign-bandit' ), 'bad' ),
+			default => $stored,
+		};
 	}
 
 	/**
@@ -234,7 +344,7 @@ final class LeadsScreen {
 		<div class="wrap cbandit-leads">
 			<h1 class="wp-heading-inline"><?php esc_html_e( 'Leads', 'campaign-bandit' ); ?></h1>
 			<?php
-			if ( self::delivery_enabled() && 'retrying' === $filter->status ) {
+			if ( 'retrying' === $filter->status ) {
 				/**
 				 * Fires beside the Leads title on the Retrying view. The add-on adds
 				 * "Retry all retrying now" (S6).
@@ -244,12 +354,14 @@ final class LeadsScreen {
 			?>
 			<hr class="wp-header-end" />
 			<?php self::notices(); ?>
+			<?php self::render_scope( $filter ); ?>
 			<div class="cbandit-leads-layout">
 				<div class="cbandit-leads-list">
 					<?php $table->views(); ?>
-					<form method="get" data-confirm-delete="<?php echo esc_attr( __( 'Permanently delete the selected leads? This can’t be undone.', 'campaign-bandit' ) ); ?>">
+					<form method="get" action="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>" data-confirm-delete="<?php echo esc_attr( __( 'Permanently delete the selected leads? This can’t be undone.', 'campaign-bandit' ) ); ?>">
 						<input type="hidden" name="post_type" value="<?php echo esc_attr( CampaignPostType::POST_TYPE ); ?>" />
 						<input type="hidden" name="page" value="<?php echo esc_attr( self::SLUG ); ?>" />
+						<?php ViewState::field(); ?>
 						<?php if ( '' !== $filter->status ) : ?>
 							<input type="hidden" name="status" value="<?php echo esc_attr( $filter->status ); ?>" />
 						<?php endif; ?>
@@ -478,7 +590,7 @@ final class LeadsScreen {
 			<?php if ( current_user_can( Capabilities::MANAGE_LEADS ) ) : ?>
 				<div class="cbandit-lead-actions">
 					<a class="button" href="<?php echo esc_url( self::export_url( new LeadFilter( lead: $uid ) ) ); ?>"><?php esc_html_e( 'Export lead', 'campaign-bandit' ); ?></a>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return window.confirm( <?php echo esc_attr( (string) wp_json_encode( __( 'Permanently delete this lead? This can’t be undone.', 'campaign-bandit' ) ) ); ?> );">
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-cbandit-confirm="<?php esc_attr_e( 'Permanently delete this lead? This can’t be undone.', 'campaign-bandit' ); ?>">
 						<input type="hidden" name="action" value="<?php echo esc_attr( self::DELETE_ACTION ); ?>" />
 						<input type="hidden" name="lead" value="<?php echo esc_attr( $uid ); ?>" />
 						<input type="hidden" name="return" value="<?php echo esc_attr( $close ); ?>" />
@@ -492,14 +604,13 @@ final class LeadsScreen {
 	}
 
 	/**
-	 * Why the campaign showed (BR-14), on Pro and above.
+	 * Why the campaign showed (BR-14), when the lead recorded it.
 	 *
 	 * @param array<string, mixed> $lead Lead row.
 	 */
 	private static function render_explanation( array $lead ): void {
-		if ( ! Plan::current()->includes( Plan::Pro ) ) {
-			return;
-		}
+		// The explanation is recorded by whatever produced it; if there is none,
+		// there is nothing to show (decision 0037).
 		$explanation = json_decode( (string) ( $lead['explanation'] ?? '' ), true );
 		?>
 		<h3><?php esc_html_e( 'Why it showed', 'campaign-bandit' ); ?></h3>
@@ -544,12 +655,12 @@ final class LeadsScreen {
 	 */
 	private static function notices(): void {
 		$name    = 'cbandit_leads_notice_' . get_current_user_id();
-		$message = isset( $_GET['done'] ) ? get_transient( $name ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		$message = ViewState::has( 'done' ) ? get_transient( $name ) : false;
 		if ( is_string( $message ) ) {
 			delete_transient( $name );
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $message ) . '</p></div>';
 		}
-		$deleted = isset( $_GET['deleted'] ) ? absint( $_GET['deleted'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		$deleted = ViewState::has( 'deleted' ) ? ViewState::int( 'deleted' ) : null;
 		if ( null === $deleted ) {
 			return;
 		}
@@ -562,6 +673,60 @@ final class LeadsScreen {
 	}
 
 	/**
+	 * What to call the file an export hands over.
+	 *
+	 * It was `leads-2026-12-02.csv` whoever and whatever it held, so a folder of them
+	 * said nothing about which was which. Now it carries the client it was filtered to
+	 * and the range it covers, which is what somebody looking at the file later wants to
+	 * know. One lead keeps its own name.
+	 *
+	 * @param LeadFilter $filter The filter being exported.
+	 * @param string     $today  Today, as the site reckons it ("Y-m-d").
+	 */
+	public static function export_name( LeadFilter $filter, string $today ): string {
+		if ( '' !== $filter->lead ) {
+			return 'lead-' . strtolower( $filter->lead );
+		}
+		$parts = array( 'leads' );
+		$name  = null === $filter->client ? '' : ( self::clients()[ $filter->client ] ?? '' );
+		if ( '' !== $name ) {
+			$parts[] = sanitize_title( $name );
+		}
+		if ( null !== $filter->from && null !== $filter->to ) {
+			$parts[] = (string) $filter->from;
+			$parts[] = 'to';
+			$parts[] = (string) $filter->to;
+		} elseif ( null !== $filter->from ) {
+			$parts[] = 'from';
+			$parts[] = (string) $filter->from;
+		} elseif ( null !== $filter->to ) {
+			$parts[] = 'to';
+			$parts[] = (string) $filter->to;
+		} else {
+			$parts[] = $today;
+		}
+		return sanitize_file_name( implode( '-', array_filter( $parts ) ) );
+	}
+
+	/**
+	 * Exactly what an export of these query arguments would hand over.
+	 *
+	 * The export built its filter straight from the request while the list built its own
+	 * and narrowed it to the named client's sites. A client filter that has not been
+	 * narrowed matches no site at all -- `LeadFilter` fails closed there rather than
+	 * open, which is the right way round -- so the export of a client came back as a CSV
+	 * with nothing but its header, on a hub where that client plainly had leads.
+	 *
+	 * This is the one entry point now, and the integration check asks it rather than a
+	 * helper beside it, so an export that stops narrowing fails the check.
+	 *
+	 * @param array<string, mixed> $query Query arguments, already unslashed and sanitized.
+	 */
+	public static function export_filter( array $query ): LeadFilter {
+		return self::within_client( LeadFilter::from_request( $query ) );
+	}
+
+	/**
 	 * Stream a CSV of the filtered list, or one lead.
 	 */
 	public static function handle_export(): void {
@@ -570,8 +735,8 @@ final class LeadsScreen {
 			wp_die( esc_html__( 'You are not allowed to export leads.', 'campaign-bandit' ), 403 );
 		}
 
-		$filter = LeadFilter::from_request( wp_unslash( $_GET ) );
-		$name   = '' !== $filter->lead ? 'lead-' . strtolower( $filter->lead ) : 'leads-' . wp_date( 'Y-m-d' );
+		$filter = self::export_filter( self::filter_query( true ) );
+		$name   = self::export_name( $filter, wp_date( 'Y-m-d' ) );
 
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
@@ -598,7 +763,7 @@ final class LeadsScreen {
 
 		$deleted = Ulid::is_valid( $uid ) && Plugin::lead_manager()->delete( $uid, AuditLog::CHANNEL_SCREEN ) ? 1 : 0;
 		$return  = isset( $_POST['return'] ) ? esc_url_raw( wp_unslash( $_POST['return'] ) ) : self::url();
-		wp_safe_redirect( add_query_arg( 'deleted', $deleted, wp_validate_redirect( $return, self::url() ) ) );
+		wp_safe_redirect( add_query_arg( ViewState::args( array( 'deleted' => $deleted ) ), wp_validate_redirect( $return, self::url() ) ) );
 		exit;
 	}
 
@@ -606,14 +771,18 @@ final class LeadsScreen {
 	 * Bulk actions from the list: delete, and the add-on's (runs before output, on the screen's load hook).
 	 */
 	private static function handle_bulk(): void {
-		$action = isset( $_GET['action'] ) ? sanitize_key( $_GET['action'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked below.
-		if ( '-1' === $action || '' === $action ) {
-			$action = isset( $_GET['action2'] ) ? sanitize_key( $_GET['action2'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked below.
-		}
-		if ( '' === $action || '-1' === $action || empty( $_GET['lead_ids'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked below.
+		// Nothing was ticked, or this is not the list's own form: not a bulk action.
+		if ( ! isset( $_GET['_wpnonce'], $_GET['lead_ids'] ) ) {
 			return;
 		}
 		check_admin_referer( 'bulk-leads' );
+		$action = isset( $_GET['action'] ) ? sanitize_key( $_GET['action'] ) : '';
+		if ( '-1' === $action || '' === $action ) {
+			$action = isset( $_GET['action2'] ) ? sanitize_key( $_GET['action2'] ) : '';
+		}
+		if ( '' === $action || '-1' === $action ) {
+			return;
+		}
 		if ( ! current_user_can( Capabilities::MANAGE_LEADS ) ) {
 			wp_die( esc_html__( 'You are not allowed to change leads.', 'campaign-bandit' ), 403 );
 		}
@@ -629,7 +798,7 @@ final class LeadsScreen {
 			$message = apply_filters( 'campaignbandit_leads_bulk_' . $action, null, $uids );
 			if ( is_string( $message ) ) {
 				set_transient( 'cbandit_leads_notice_' . get_current_user_id(), $message, MINUTE_IN_SECONDS );
-				wp_safe_redirect( add_query_arg( 'done', '1', self::url( self::list_filter()->to_query_args() ) ) );
+				wp_safe_redirect( add_query_arg( ViewState::args( array( 'done' => '1' ) ), self::url( self::list_filter()->to_query_args() ) ) );
 				exit;
 			}
 			return;
@@ -644,7 +813,7 @@ final class LeadsScreen {
 				++$deleted;
 			}
 		}
-		wp_safe_redirect( add_query_arg( 'deleted', $deleted, self::url( self::list_filter()->to_query_args() ) ) );
+		wp_safe_redirect( add_query_arg( ViewState::args( array( 'deleted' => $deleted ) ), self::url( self::list_filter()->to_query_args() ) ) );
 		exit;
 	}
 }

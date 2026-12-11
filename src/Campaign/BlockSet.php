@@ -55,6 +55,10 @@ final class BlockSet {
 			'campaign-bandit/consent',
 			'campaign-bandit/hidden',
 			'campaign-bandit/success',
+			// Allowed in a campaign, and kept out of ordinary post editors like the
+			// rest. A free install never sees it in the inserter anyway, because this
+			// plugin registers only its server half (decision 0037).
+			'campaign-bandit/countdown',
 		);
 	}
 

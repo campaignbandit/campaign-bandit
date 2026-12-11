@@ -170,6 +170,35 @@ final class VersionRepository {
 	}
 
 	/**
+	 * Several versions at once, keyed by id.
+	 *
+	 * A hub's overview checks every live deployment's page rules against the site it
+	 * runs on (BR-35). Fetching each deployment's version on its own is one query per
+	 * deployment: a hundred campaigns across fifty sites is eight hundred queries for a
+	 * screen somebody opens to see whether anything is wrong.
+	 *
+	 * @param int[] $ids Version IDs.
+	 * @return array<int, Version> By id; ids that do not exist are absent.
+	 */
+	public function find_many( array $ids ): array {
+		global $wpdb;
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+		if ( array() === $ids ) {
+			return array();
+		}
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$rows         = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare( "SELECT * FROM %i WHERE id IN ({$placeholders})", $this->table(), ...$ids ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders only, one per id.
+			ARRAY_A
+		);
+		$out          = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$out[ (int) $row['id'] ] = self::from_row( $row );
+		}
+		return $out;
+	}
+
+	/**
 	 * Build a version from a row.
 	 *
 	 * @param array<string, mixed> $row Database row.

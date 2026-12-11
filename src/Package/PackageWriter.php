@@ -7,7 +7,10 @@
 
 namespace CampaignBandit\Package;
 
+use CampaignBandit\Blocks\Countdown;
+use CampaignBandit\Campaign\CampaignCss;
 use CampaignBandit\Campaign\CopyVariables;
+use CampaignBandit\Campaign\VisitLimit;
 use CampaignBandit\Campaign\LanguageCopy;
 use CampaignBandit\Connect\Connection;
 use CampaignBandit\Connect\PackageApplier;
@@ -16,6 +19,8 @@ use CampaignBandit\Publishing\DeploymentRepository;
 use CampaignBandit\Publishing\PublishingService;
 use CampaignBandit\Publishing\Version;
 use CampaignBandit\Publishing\VersionRepository;
+use CampaignBandit\Site\ModeStore;
+use CampaignBandit\Site\SiteMode;
 
 /**
  * Builds the manifest and content files and keeps the "is anything live" flag
@@ -27,13 +32,63 @@ final class PackageWriter {
 	public const OPTION_HAS_LIVE = 'campaignbandit_has_live';
 
 	/**
+	 * Whether this site has ever had a campaign live (decision 0036).
+	 *
+	 * Sticky, where OPTION_HAS_LIVE is not, and it is what decides whether the runtime
+	 * loads. A page cached while nothing was live has to carry the runtime, or it can
+	 * never learn that something has been published since -- which is how a page cache
+	 * froze campaigns until this existed.
+	 *
+	 * Cleared only when no campaigns remain at all: there is then nothing to correct.
+	 */
+	public const OPTION_EVER_LIVE = 'campaignbandit_ever_live';
+
+	/**
 	 * Core blocks used by live campaigns, whose styles load with the runtime.
 	 */
 	public const OPTION_BLOCKS   = 'campaignbandit_blocks_used';
 	public const OPTION_DELIVERY = 'campaignbandit_package_delivery';
 	public const OPTION_DEFAULTS = 'campaignbandit_default_excludes';
-	public const DELIVERY_FILES  = 'files';
-	public const DELIVERY_REST   = 'rest';
+
+	/** This site's own visit-wide limit (BR-77), when it is not a connected site. */
+	public const OPTION_VISIT_LIMIT = 'campaignbandit_visit_limit';
+
+	public const DELIVERY_FILES = 'files';
+	public const DELIVERY_REST  = 'rest';
+
+	/**
+	 * Options whose values travel in the manifest's `site` block (decision 0046).
+	 *
+	 * The manifest is otherwise written only when deployments change, so a setting that
+	 * rides it was stale until somebody next published -- on a settled site, weeks, or
+	 * never. Saving one of these rewrites the package instead.
+	 *
+	 * It is the whole `site` block, deliberately, rather than the one setting that was
+	 * reported. BR-77's visit limit had already been fixed this way on its own; the
+	 * exclusions had the same fault and nobody had looked at the other two.
+	 *
+	 * - The visit-wide limit (BR-77).
+	 * - "Never show on" (BR-01): the list every campaign honours unless it opts out. The
+	 *   stale direction is the unsafe one -- a campaign kept showing on a page the owner
+	 *   had just excluded, while the settings screen, which reads the option live,
+	 *   confirmed the change.
+	 * - WordPress's own timezone, both halves of it. Days of the week in a schedule are
+	 *   judged in the site's timezone (BR-08), and `utcOffset` is the offset at the
+	 *   moment the manifest was written, so a site that changed timezone kept judging
+	 *   schedules by the old one.
+	 *
+	 * A single save can touch two of these -- WordPress writes `timezone_string` and
+	 * `gmt_offset` together -- and the package is then written twice. That is accepted:
+	 * `write()` is idempotent, content files are written once and skipped thereafter, and
+	 * a flag to collapse them would have to know not to swallow a publish in the same
+	 * request.
+	 */
+	public const SITE_BLOCK_OPTIONS = array(
+		self::OPTION_VISIT_LIMIT,
+		self::OPTION_DEFAULTS,
+		'timezone_string',
+		'gmt_offset',
+	);
 
 	/**
 	 * Create the writer.
@@ -51,6 +106,15 @@ final class PackageWriter {
 	 */
 	public static function register(): void {
 		add_action( PublishingService::CHANGED_ACTION, static fn () => Plugin::package_writer()->write() );
+		foreach ( self::SITE_BLOCK_OPTIONS as $option ) {
+			// Deleting one is a change too, and WordPress fires none of the other two
+			// for it. `delete_option_{$option}` runs after the row has gone, so the
+			// package is written from the value that now applies -- the default, for
+			// the exclusions, rather than the list somebody just removed.
+			foreach ( array( 'update_option_', 'add_option_', 'delete_option_' ) as $when ) {
+				add_action( $when . $option, static fn () => Plugin::package_writer()->write() );
+			}
+		}
 	}
 
 	/**
@@ -127,7 +191,7 @@ final class PackageWriter {
 	 * @return array<string, mixed>
 	 */
 	public function manifest( ?array $entries = null ): array {
-		$builder = new ManifestBuilder( wp_timezone(), self::default_excludes() );
+		$builder = new ManifestBuilder( wp_timezone(), self::default_excludes(), self::visit_limit() );
 		return $builder->build( $entries ?? $this->public_entries(), (int) floor( microtime( true ) * 1000 ) );
 	}
 
@@ -152,10 +216,105 @@ final class PackageWriter {
 	 * @param Version $version Version.
 	 */
 	public static function content_html( Version $version ): string {
-		$html = wp_kses( do_blocks( self::with_site_text( $version ) ), ContentPolicy::allowed_html() );
-		$html = self::with_variables( $html, $version );
-		$css  = self::supports_css( $html );
-		return '' === $css ? $html : $html . '<style>' . $css . '</style>';
+		$markup = self::content_markup( $version );
+		$css    = self::all_css( $version, $markup );
+		return '' === $css ? $markup : $markup . '<style>' . $css . '</style>';
+	}
+
+	/**
+	 * The block-support CSS this content needs, then the campaign's own (decision 0047).
+	 *
+	 * In that order, so a campaign's CSS can answer what the block supports generated.
+	 *
+	 * @param Version $version Version.
+	 * @param string  $markup  Rendered content.
+	 */
+	private static function all_css( Version $version, string $markup ): string {
+		return self::supports_css( $markup ) . CampaignCss::scoped( $version->settings->get( 'css' ), $version->campaign_uid );
+	}
+
+	/**
+	 * The markup alone, without the block-support CSS.
+	 *
+	 * Where this content is rendered into a page by PHP -- the inline slot on the front
+	 * end, the version comparison in the admin -- the CSS has to be enqueued rather than
+	 * printed as an element, which is what WordPress.org asks for and what
+	 * `content_css()` is for. `content_html()` keeps the two together because its callers
+	 * are not pages: they write the campaign package that the runtime fetches and injects
+	 * itself, where there is no enqueue to join and no page to enqueue onto. Changing
+	 * that shape would also change a package format that connected sites already read.
+	 *
+	 * @param Version $version Version.
+	 */
+	public static function content_markup( Version $version ): string {
+		$values = CopyVariables::resolve( (array) $version->settings->get( 'variables' ) );
+		return self::filtered( do_blocks( self::with_site_deadline( self::with_site_text( $version ), $version ) ), $values );
+	}
+
+	/**
+	 * Rendered content with its copy variables in place, then through the content policy
+	 * (FR-26, decision 0028, amended Dec 11, 2026).
+	 *
+	 * In that order on purpose. Each value is escaped as text first, so it cannot add a
+	 * tag; the policy then runs over the whole result, so a value placed in an address is
+	 * checked like any other address and a `javascript:` one is removed. Substituting
+	 * after the policy, as this did before, let a value carry such an address past it.
+	 * On a connected site the values are that site's own: the hub writes them over the
+	 * defaults when it resolves the site's settings (BR-21).
+	 *
+	 * @param string                $html   Rendered content.
+	 * @param array<string, string> $values Variable name => value, not yet escaped.
+	 */
+	public static function filtered( string $html, array $values ): string {
+		return wp_kses( CopyVariables::render( $html, array_map( 'esc_html', $values ) ), ContentPolicy::allowed_html() );
+	}
+
+	/**
+	 * This version's block markup with a site's own end date on its countdowns (BR-78).
+	 *
+	 * The date is a block attribute, and content is the same everywhere, so a site's own
+	 * date arrives in its settings instead and is written into the blocks here, just
+	 * before they are rendered -- the same move `with_site_text()` makes for a site's own
+	 * words. On the hub, and on a site that has been given no date, the markup is
+	 * returned untouched and the campaign's own date stands.
+	 *
+	 * @param string  $markup  Block markup, already carrying any site text.
+	 * @param Version $version Version.
+	 */
+	private static function with_site_deadline( string $markup, Version $version ): string {
+		$deadline = Countdown::clean_deadline( $version->settings->get( 'countdown_deadline' ) );
+		if ( '' === $deadline ) {
+			return $markup;
+		}
+		return serialize_blocks( self::countdowns_ending( parse_blocks( $markup ), $deadline ) );
+	}
+
+	/**
+	 * Every Countdown block in a tree, given one date.
+	 *
+	 * @param array<int, array<string, mixed>> $blocks   Parsed blocks.
+	 * @param string                           $deadline The site's date.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function countdowns_ending( array $blocks, string $deadline ): array {
+		foreach ( $blocks as $i => $block ) {
+			if ( Countdown::NAME === ( $block['blockName'] ?? '' ) ) {
+				$blocks[ $i ]['attrs']['deadline'] = $deadline;
+			}
+			if ( ! empty( $block['innerBlocks'] ) ) {
+				$blocks[ $i ]['innerBlocks'] = self::countdowns_ending( $block['innerBlocks'], $deadline );
+			}
+		}
+		return $blocks;
+	}
+
+	/**
+	 * The block-support CSS this version's markup needs, for enqueueing.
+	 *
+	 * @param Version $version Version.
+	 */
+	public static function content_css( Version $version ): string {
+		return self::all_css( $version, self::content_markup( $version ) );
 	}
 
 	/**
@@ -171,21 +330,6 @@ final class PackageWriter {
 			return $version->content;
 		}
 		return serialize_blocks( LanguageCopy::apply( parse_blocks( $version->content ), $replacements ) );
-	}
-
-	/**
-	 * This version's copy variables substituted into its rendered content (FR-26,
-	 * decision 0028). Values are escaped as text, after the content has been filtered,
-	 * so a value can never introduce markup. On a connected site the values are that
-	 * site's own: the hub writes them over the defaults when it resolves the site's
-	 * settings (BR-21).
-	 *
-	 * @param string  $html    Rendered content.
-	 * @param Version $version Version.
-	 */
-	private static function with_variables( string $html, Version $version ): string {
-		$values = CopyVariables::resolve( (array) $version->settings->get( 'variables' ) );
-		return CopyVariables::render( $html, array_map( 'esc_html', $values ) );
 	}
 
 	/**
@@ -240,6 +384,9 @@ final class PackageWriter {
 		// The runtime loads when anything is live, including staging-only campaigns for editors.
 		$live = $this->live_entries();
 		update_option( self::OPTION_HAS_LIVE, array() !== $live );
+		if ( array() !== $live ) {
+			update_option( self::OPTION_EVER_LIVE, true );
+		}
 		update_option( self::OPTION_BLOCKS, self::blocks_used( $live ), true );
 		$entries = $this->public_entries();
 
@@ -266,11 +413,48 @@ final class PackageWriter {
 	}
 
 	/**
+	 * Write the content files that already exist again, from the code now installed.
+	 *
+	 * Content files are written once and never change (decision 0009), so a fix to how
+	 * content is rendered would otherwise reach only versions published after it. This
+	 * runs once, on the upgrade from a build that stored no version
+	 * (`Lifecycle\Upgrader`), and only where the package is files: REST delivery renders
+	 * on request. It replaces files in place and writes no new ones; `write()` keeps its
+	 * rule. A browser that cached the old file keeps it until that cache expires, since
+	 * the address does not change (decision 0028).
+	 */
+	public function rewrite_content(): void {
+		$dir = self::directory();
+		if ( null === $dir || self::DELIVERY_FILES !== get_option( self::OPTION_DELIVERY, self::DELIVERY_FILES ) ) {
+			return;
+		}
+		foreach ( $this->public_entries() as $entry ) {
+			$file = $dir . '/' . ManifestBuilder::content_path( $entry['version'] );
+			if ( file_exists( $file ) ) {
+				self::write_json( $file, self::content( $entry['version'] ) );
+			}
+		}
+	}
+
+	/**
 	 * Public base URL of the package, with trailing slash.
 	 */
 	public static function base_url(): string {
 		$uploads = wp_upload_dir( null, false );
 		return trailingslashit( set_url_scheme( $uploads['baseurl'] ) ) . self::DIR . '/';
+	}
+
+	/**
+	 * The visit-wide limit this site runs under (BR-77).
+	 *
+	 * A connected site uses what its hub sent, which is kept with the connection and so
+	 * goes when the connection does. Any other site uses its own setting.
+	 */
+	public static function visit_limit(): VisitLimit {
+		$from_hub = SiteMode::Connected === ModeStore::current()
+			? ( Connection::get()['visit_limit'] ?? null )
+			: null;
+		return VisitLimit::from( null !== $from_hub ? $from_hub : get_option( self::OPTION_VISIT_LIMIT, null ) );
 	}
 
 	/**

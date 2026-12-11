@@ -135,12 +135,12 @@ final class CountryDatabase {
 		if ( ! is_dir( $dir ) && ! wp_mkdir_p( $dir ) ) {
 			return '';
 		}
-		// The index is a public database, but there is no reason to serve it.
-		$guard = $dir . '/.htaccess';
-		if ( ! is_file( $guard ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a plain guard file.
-			file_put_contents( $guard, "Require all denied\n" );
-		}
+		// No .htaccess guard here. WordPress.org does not allow a plugin to generate
+		// server configuration, and it bought little: the file it protected is DB-IP's
+		// free IP-to-Country Lite database, fetched from a public URL, so serving it
+		// discloses nothing a visitor could not download themselves. No visitor data is
+		// written here either -- an address is turned into a country code in memory and
+		// the address itself is never stored (05 §7).
 		return $dir;
 	}
 
@@ -230,6 +230,11 @@ final class CountryDatabase {
 	 */
 	private static function build( string $dir, string $source, int $done, string $file ): void {
 		// phpcs:disable WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.WP.AlternativeFunctions.file_system_operations_fclose, WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- streamed writes; see the file comment.
+		// The file is gzipped, and PHP can be built without zlib. Say so rather than fail.
+		if ( ! function_exists( 'gzopen' ) ) {
+			self::fail( __( 'This server’s PHP cannot read compressed files (the zlib extension is missing), so the country database cannot be used here.', 'campaign-bandit' ) );
+			return;
+		}
 		$gz = gzopen( $source, 'rb' );
 		if ( false === $gz ) {
 			self::fail( __( 'The downloaded country database could not be read.', 'campaign-bandit' ) );

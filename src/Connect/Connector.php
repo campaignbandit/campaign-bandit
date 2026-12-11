@@ -297,7 +297,7 @@ final class Connector {
 		return new WP_Error(
 			'campaignbandit_hub',
 			404 === $code
-				? __( 'The hub didn’t answer as a Campaign Bandit hub. Check that its Agency licence is active.', 'campaign-bandit' )
+				? __( 'The hub didn’t answer as a Campaign Bandit hub. Check the hub’s address, and that Campaign Bandit is set up as a hub there.', 'campaign-bandit' )
 				/* translators: %d: HTTP status code. */
 				: sprintf( __( 'The hub refused the request (HTTP %d).', 'campaign-bandit' ), $code )
 		);

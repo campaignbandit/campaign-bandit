@@ -11,6 +11,9 @@ namespace CampaignBandit\Rest;
 use CampaignBandit\Audit\AuditLog;
 use CampaignBandit\Geo\CountryDatabase;
 use CampaignBandit\Geo\CountryHeaders;
+use CampaignBandit\Geo\GeoCapability;
+use CampaignBandit\Geo\RegionHeaders;
+use CampaignBandit\Geo\RequestHeaders;
 use CampaignBandit\Geo\CountryIndex;
 use CampaignBandit\Leads\SpamGuard;
 use CampaignBandit\Package\PackageWriter;
@@ -314,11 +317,16 @@ final class RestController {
 	}
 
 	/**
-	 * GET the visitor's country (BR-04, BR-05). The IP address is never stored.
+	 * GET the visitor's country, and region where the CDN gives one (BR-04, BR-04a,
+	 * BR-05). The IP address is never stored.
+	 *
+	 * The region rides this request rather than asking for one of its own: the runtime
+	 * already makes this call once a visit when a rule needs a country, and a region
+	 * comes from a header on the very same request.
 	 */
 	public static function country(): WP_REST_Response {
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- CountryHeaders validates every value.
-		$country = CountryHeaders::from( (array) wp_unslash( $_SERVER ) );
+		$server  = RequestHeaders::current();
+		$country = CountryHeaders::from( $server );
 		$source  = '' !== $country ? 'header' : '';
 
 		if ( '' === $country && CountrySettings::database_enabled() ) {
@@ -330,10 +338,15 @@ final class RestController {
 			}
 		}
 
+		// A region is only ever a header, and only means something beside its country.
+		$region = RegionHeaders::join( $country, RegionHeaders::from( $server ) );
+		GeoCapability::seen( $server );
+
 		$response = new WP_REST_Response(
 			array(
 				'country' => '' !== $country ? $country : 'unknown',
 				'source'  => '' !== $source ? $source : 'none',
+				'region'  => '' !== $region ? $region : 'unknown',
 			)
 		);
 		$response->header( 'Cache-Control', 'private, no-store' );

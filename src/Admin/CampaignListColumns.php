@@ -9,14 +9,20 @@
 
 namespace CampaignBandit\Admin;
 
+use CampaignBandit\Site\ModeStore;
+use CampaignBandit\Site\SiteMode;
 use CampaignBandit\Campaign\CampaignPostType;
+use CampaignBandit\Connect\PackageApplier;
+use CampaignBandit\Connect\WhiteLabel;
 use CampaignBandit\Campaign\CampaignSettings;
 use CampaignBandit\Database\Schema;
 use CampaignBandit\Leads\LeadRepository;
-use CampaignBandit\Licensing\Plan;
 use CampaignBandit\Plugin;
 use CampaignBandit\Publishing\Deployment;
 use CampaignBandit\Publishing\DeploymentRepository;
+use CampaignBandit\Publishing\VersionRepository;
+use CampaignBandit\Campaign\RunningState;
+use CampaignBandit\Campaign\Schedules;
 use WP_Query;
 
 /**
@@ -25,7 +31,18 @@ use WP_Query;
  */
 final class CampaignListColumns {
 
-	private const STATUSES = array( 'live', 'paused', 'scheduled', 'unpublished' );
+	/**
+	 * What the status filter offers. The same keys the column shows, so filtering by
+	 * Live cannot return a campaign the column calls Ended.
+	 */
+	private const STATUSES = array(
+		RunningState::RUNNING,
+		RunningState::ENDED,
+		RunningState::WAITING,
+		RunningState::PAUSED,
+		RunningState::PUBLISH_SCHEDULED,
+		RunningState::UNPUBLISHED,
+	);
 
 	/**
 	 * Hook into WordPress.
@@ -62,9 +79,45 @@ final class CampaignListColumns {
 			static function (): void {
 				$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 				if ( null !== $screen && 'edit-' . CampaignPostType::POST_TYPE === $screen->id ) {
-					wp_enqueue_style( 'campaign-bandit-admin', plugins_url( 'assets/admin.css', CAMPAIGNBANDIT_FILE ), array(), CAMPAIGNBANDIT_VERSION );
+					AdminStyle::enqueue();
 				}
 			}
+		);
+		add_action( 'admin_notices', array( self::class, 'hub_campaigns_notice' ) );
+	}
+
+	/**
+	 * Say where the hub's campaigns are, on the screen somebody goes looking for them.
+	 *
+	 * A connected site runs campaigns it has no post for, so this list cannot show them
+	 * and answers "No posts found" while the Dashboard counts them as live. Both are
+	 * true and together they read as a fault. One line is enough to make them agree.
+	 */
+	public static function hub_campaigns_notice(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( null === $screen || 'edit-' . CampaignPostType::POST_TYPE !== $screen->id ) {
+			return;
+		}
+		$hub_campaigns = PackageApplier::known();
+		if ( array() === $hub_campaigns || SiteMode::Connected !== ModeStore::current() ) {
+			return;
+		}
+		$where = WhiteLabel::active()
+			/* translators: %s: the agency's name. */
+			? sprintf( __( 'managed by %s', 'campaign-bandit' ), WhiteLabel::name() )
+			: __( 'managed on the hub', 'campaign-bandit' );
+		printf(
+			'<div class="notice notice-info"><p>%s <a href="%s">%s</a></p></div>',
+			esc_html(
+				sprintf(
+					/* translators: 1: number of campaigns, 2: "managed on the hub" or "managed by <agency>". */
+					_n( '%1$d campaign is %2$s. It runs on this site but is not listed here, because it is edited there.', '%1$d campaigns are %2$s. They run on this site but are not listed here, because they are edited there.', count( $hub_campaigns ), 'campaign-bandit' ),
+					count( $hub_campaigns ),
+					$where
+				)
+			),
+			esc_url( SettingsScreen::url() ),
+			esc_html__( 'See them in Settings', 'campaign-bandit' )
 		);
 	}
 
@@ -176,15 +229,35 @@ final class CampaignListColumns {
 		if ( CampaignPostType::POST_TYPE !== $post_type ) {
 			return;
 		}
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only filters.
-		$status = isset( $_GET['cbandit_status'] ) ? sanitize_key( $_GET['cbandit_status'] ) : '';
-		$format = isset( $_GET['cbandit_format'] ) ? sanitize_key( $_GET['cbandit_format'] ) : '';
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$status = ViewState::key( 'cbandit_status' );
+		$format = ViewState::key( 'cbandit_format' );
+		// These two selects sit inside WordPress's own list form, so the nonce that lets
+		// them be read back goes in with them.
+		ViewState::field();
+		// Short labels of its own: the chip says "Live on 5 sites", which is an answer
+		// rather than something to pick from a list.
 		$statuses = array(
-			'live'        => __( 'Live', 'campaign-bandit' ),
-			'paused'      => Plan::current()->is_hub_plan() ? __( 'Paused', 'campaign-bandit' ) : __( 'Switched off', 'campaign-bandit' ),
-			'scheduled'   => __( 'Scheduled', 'campaign-bandit' ),
-			'unpublished' => __( 'Not published', 'campaign-bandit' ),
+			RunningState::RUNNING           => __( 'Live', 'campaign-bandit' ),
+			RunningState::ENDED             => __( 'Ended', 'campaign-bandit' ),
+			RunningState::WAITING           => __( 'Not started', 'campaign-bandit' ),
+			RunningState::PAUSED            => SiteMode::Hub === ModeStore::current() ? __( 'Paused', 'campaign-bandit' ) : __( 'Switched off', 'campaign-bandit' ),
+			RunningState::PUBLISH_SCHEDULED => __( 'Publish scheduled', 'campaign-bandit' ),
+			RunningState::UNPUBLISHED       => __( 'Not published', 'campaign-bandit' ),
+		);
+		// A filter offers what there is to find. A status or a format no campaign on
+		// this site has would be a choice that always answers "nothing", and a list of
+		// things this site has never had. The one being looked at stays in the list.
+		$in_use   = self::in_use();
+		$statuses = array_filter(
+			$statuses,
+			static fn ( string $value ): bool => $value === $status || in_array( $value, $in_use['statuses'], true ),
+			ARRAY_FILTER_USE_KEY
+		);
+		$formats  = array_values(
+			array_filter(
+				CampaignSettings::FORMATS,
+				static fn ( string $value ): bool => $value === $format || in_array( $value, $in_use['formats'], true )
+			)
 		);
 		?>
 		<label class="screen-reader-text" for="cbandit-status-filter"><?php esc_html_e( 'Filter by status', 'campaign-bandit' ); ?></label>
@@ -197,11 +270,37 @@ final class CampaignListColumns {
 		<label class="screen-reader-text" for="cbandit-format-filter"><?php esc_html_e( 'Filter by format', 'campaign-bandit' ); ?></label>
 		<select name="cbandit_format" id="cbandit-format-filter">
 			<option value=""><?php esc_html_e( 'All formats', 'campaign-bandit' ); ?></option>
-			<?php foreach ( CampaignSettings::FORMATS as $value ) : ?>
+			<?php foreach ( $formats as $value ) : ?>
 				<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $format, $value ); ?>><?php echo esc_html( self::format_label( $value ) ); ?></option>
 			<?php endforeach; ?>
 		</select>
 		<?php
+	}
+
+	/**
+	 * The formats and statuses the campaigns on this site have now.
+	 *
+	 * @return array{formats: string[], statuses: string[]}
+	 */
+	private static function in_use(): array {
+		$formats  = array();
+		$statuses = array();
+		$ids      = get_posts(
+			array(
+				'post_type'   => CampaignPostType::POST_TYPE,
+				'post_status' => 'any',
+				'numberposts' => -1,
+				'fields'      => 'ids',
+			)
+		);
+		foreach ( $ids as $id ) {
+			$formats[ (string) self::settings( (int) $id )->get( 'format' ) ]                                      = true;
+			$statuses[ self::status_key( (string) get_post_meta( (int) $id, CampaignPostType::META_UID, true ) ) ] = true;
+		}
+		return array(
+			'formats'  => array_map( 'strval', array_keys( $formats ) ),
+			'statuses' => array_map( 'strval', array_keys( $statuses ) ),
+		);
 	}
 
 	/**
@@ -213,10 +312,8 @@ final class CampaignListColumns {
 		if ( ! is_admin() || ! $query->is_main_query() || CampaignPostType::POST_TYPE !== $query->get( 'post_type' ) ) {
 			return;
 		}
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only filters.
-		$status = isset( $_GET['cbandit_status'] ) ? sanitize_key( $_GET['cbandit_status'] ) : '';
-		$format = isset( $_GET['cbandit_format'] ) ? sanitize_key( $_GET['cbandit_format'] ) : '';
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$status = ViewState::key( 'cbandit_status' );
+		$format = ViewState::key( 'cbandit_format' );
 		if ( ! in_array( $status, self::STATUSES, true ) && ! in_array( $format, CampaignSettings::FORMATS, true ) ) {
 			return;
 		}
@@ -304,52 +401,59 @@ final class CampaignListColumns {
 	}
 
 	/**
-	 * One of live, paused, scheduled or unpublished: "Live" if any site has it live (S3).
+	 * What this campaign is doing, for the filter (S3).
 	 *
 	 * @param string $uid Campaign ULID.
 	 */
 	private static function status_key( string $uid ): string {
-		$c = self::counts( $uid );
-		if ( $c['live'] > 0 ) {
-			return 'live';
-		}
-		if ( $c['paused'] > 0 ) {
-			return 'paused';
-		}
-		return $c['scheduled'] > 0 ? 'scheduled' : 'unpublished';
+		return RunningState::of( self::counts( $uid ), self::schedule_state( $uid ) );
 	}
 
 	/**
-	 * The status label: "Live on 3 · paused on 2" on a hub, "Live" on a single site.
+	 * The live version's settings, or an empty array when nothing is live.
+	 *
+	 * @param string $uid Campaign ULID.
+	 * @return array<string, mixed>
+	 */
+	private static function live_settings( string $uid ): array {
+		$number = (int) ( self::counts( $uid )['version'] ?? 0 );
+		if ( $number < 1 ) {
+			return array();
+		}
+		$version = ( new VersionRepository() )->find_number( $uid, $number );
+		return null === $version ? array() : $version->settings->to_array();
+	}
+
+	/**
+	 * The status chip, from the one place that decides what a campaign is doing.
 	 *
 	 * @param string $uid Campaign ULID.
 	 */
 	private static function status( string $uid ): string {
-		$c   = self::counts( $uid );
-		$hub = Plan::current()->is_hub_plan();
-		switch ( self::status_key( $uid ) ) {
-			case 'live':
-				/* translators: %d: number of sites. */
-				$label = $hub ? sprintf( _n( 'Live on %d site', 'Live on %d sites', $c['live'], 'campaign-bandit' ), $c['live'] ) : __( 'Live', 'campaign-bandit' );
-				if ( $hub && $c['paused'] > 0 ) {
-					/* translators: %d: number of sites. */
-					$label .= ' · ' . sprintf( __( 'paused on %d', 'campaign-bandit' ), $c['paused'] );
-				}
-				$tone = 'good';
-				break;
-			case 'paused':
-				$label = $hub ? __( 'Paused', 'campaign-bandit' ) : __( 'Switched off', 'campaign-bandit' );
-				$tone  = 'attention';
-				break;
-			case 'scheduled':
-				$label = __( 'Scheduled', 'campaign-bandit' );
-				$tone  = 'neutral';
-				break;
-			default:
-				$label = __( 'Not published', 'campaign-bandit' );
-				$tone  = 'neutral';
-		}//end switch
-		return sprintf( '<span class="cbandit-status cbandit-status--%1$s">%2$s</span>', esc_attr( $tone ), esc_html( $label ) );
+		$counts = self::counts( $uid );
+		$hub    = SiteMode::Hub === ModeStore::current();
+		return StatusChip::html( RunningState::of( $counts, self::schedule_state( $uid ) ), $counts, $hub );
+	}
+
+	/**
+	 * Where this campaign stands against its own schedules (BR-08).
+	 *
+	 * Read from the live version's settings rather than the draft: the draft is what it
+	 * will be, and this column is about what it is.
+	 *
+	 * @param string $uid Campaign ULID.
+	 */
+	private static function schedule_state( string $uid ): string {
+		$settings = self::live_settings( $uid );
+		if ( array() === $settings ) {
+			return Schedules::OPEN;
+		}
+		$rules = (array) ( $settings['rules'] ?? array() );
+		return Schedules::state(
+			(array) ( $rules['schedules'] ?? array() ),
+			(bool) ( $rules['hide_during_schedules'] ?? false ),
+			wp_date( 'Y-m-d H:i' )
+		);
 	}
 
 	/**

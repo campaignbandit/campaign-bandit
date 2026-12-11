@@ -120,7 +120,7 @@ final class PageDecision {
 				// Saved conditions arrive copied into the version (BR-07).
 				return self::condition( (array) ( $rule['condition'] ?? array() ), $facts, $path );
 			default:
-				// device, country, param, and anything newer than this class.
+				// device, country, param, visitor, and anything newer than this class.
 				return self::MAYBE;
 		}
 	}

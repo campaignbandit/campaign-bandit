@@ -4,6 +4,7 @@
  * to the frame's edges. Also applies a starter pattern's appearance when one is
  * inserted, once, and registers the "No thanks" button style.
  */
+import { applyFilters } from '@wordpress/hooks';
 import { PluginDocumentSettingPanel } from '@wordpress/editor';
 import { registerBlockStyle } from '@wordpress/blocks';
 import { store as blockEditorStore } from '@wordpress/block-editor';
@@ -13,13 +14,11 @@ import { __ } from '@wordpress/i18n';
 import {
 	ColorPalette,
 	RangeControl,
-	SelectControl,
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
-import { Field, proBadge } from './ui';
+import { Field } from './ui';
 
-const config = window.campaignBanditEditor || { locked: {} };
 import { DEFAULT_WIDTHS, patternOf, patternPatch } from './appearance-rules';
 
 /**
@@ -37,50 +36,6 @@ registerBlockStyle( 'core/button', {
 	name: 'cbandit-dismiss',
 	label: __( 'Closes the campaign', 'campaign-bandit' ),
 } );
-
-/**
- * Closing (FR-22): whether a click outside a modal closes it, on computers and tablets
- * and on phones. Pro and above; Free uses the defaults.
- *
- * @param {Object}                  props          Props.
- * @param {Object}                  props.settings Settings.
- * @param {(patch: Object) => void} props.update   Updater.
- * @return {Element} Controls.
- */
-function Closing( { settings, update } ) {
-	const locked = Boolean( config.locked?.close_behaviour );
-	const rule = settings.backdrop_close || {};
-	const set = ( patch ) =>
-		update( { backdrop_close: { ...rule, ...patch } } );
-	return (
-		<div className="cbandit-setting">
-			<p className="cbandit-rule-label">
-				{ __( 'Clicking outside closes it', 'campaign-bandit' ) }
-				{ locked && (
-					<span className="cbandit-badge">{ proBadge() }</span>
-				) }
-			</p>
-			<ToggleControl
-				label={ __( 'On computers and tablets', 'campaign-bandit' ) }
-				checked={ rule.desktop !== false }
-				disabled={ locked }
-				onChange={ ( desktop ) => set( { desktop } ) }
-				__nextHasNoMarginBottom
-			/>
-			<ToggleControl
-				label={ __( 'On phones', 'campaign-bandit' ) }
-				help={ __(
-					'Off by default: taps outside a phone sheet are often accidental. The close button and Esc always work, and on phones visitors can swipe it down.',
-					'campaign-bandit'
-				) }
-				checked={ rule.mobile === true }
-				disabled={ locked }
-				onChange={ ( mobile ) => set( { mobile } ) }
-				__nextHasNoMarginBottom
-			/>
-		</div>
-	);
-}
 
 /**
  * Where a modal sits on larger screens: a 3 × 3 grid of visible choices. Phones always
@@ -178,150 +133,6 @@ function Animation( { value, onChange } ) {
 					'campaign-bandit'
 				) }
 			</p>
-		</div>
-	);
-}
-
-/**
- * Campaign styles (FR-27): off, the campaign takes each site's theme fonts and colours;
- * on, it uses its own and looks the same on every site. Pro and above.
- *
- * @param {Object}                  props          Props.
- * @param {Object}                  props.settings Settings.
- * @param {(patch: Object) => void} props.update   Updater.
- * @return {Element} Controls.
- */
-function CampaignStyles( { settings, update } ) {
-	const locked = Boolean( config.locked?.campaign_styles );
-	const styles = settings.styles || {};
-	const set = ( patch ) => update( { styles: { ...styles, ...patch } } );
-	const fonts = [
-		{ value: 'sans', label: __( 'System sans-serif', 'campaign-bandit' ) },
-		{ value: 'serif', label: __( 'System serif', 'campaign-bandit' ) },
-		{ value: 'mono', label: __( 'System monospace', 'campaign-bandit' ) },
-		...( config.themeFonts || [] ).map( ( f ) => ( {
-			value: f.fontFamily,
-			label: f.name,
-		} ) ),
-	];
-	const palette = config.palette || [];
-	const colour = ( key, label ) => (
-		<Field label={ label }>
-			{ () => (
-				<ColorPalette
-					colors={ palette }
-					value={ styles[ key ] || undefined }
-					onChange={ ( value ) => set( { [ key ]: value || '' } ) }
-					disableCustomColors={ false }
-					clearable
-				/>
-			) }
-		</Field>
-	);
-
-	return (
-		<div className="cbandit-setting cbandit-styles">
-			<ToggleControl
-				label={
-					locked
-						? `${ __(
-								'Use campaign styles',
-								'campaign-bandit'
-							) } (${ proBadge() })`
-						: __( 'Use campaign styles', 'campaign-bandit' )
-				}
-				help={ __(
-					'Off: the campaign takes each site’s theme fonts and colours. On: it uses its own and looks the same on every site. No font files are loaded.',
-					'campaign-bandit'
-				) }
-				checked={ Boolean( styles.enabled ) }
-				disabled={ locked }
-				onChange={ ( enabled ) => set( { enabled } ) }
-				__nextHasNoMarginBottom
-			/>
-			{ styles.enabled && ! locked && (
-				<>
-					<SelectControl
-						label={ __( 'Font', 'campaign-bandit' ) }
-						value={ styles.font || 'sans' }
-						options={ fonts }
-						onChange={ ( font ) => set( { font } ) }
-						__nextHasNoMarginBottom
-						__next40pxDefaultSize
-					/>
-					<SelectControl
-						label={ __( 'Headings font', 'campaign-bandit' ) }
-						value={ styles.heading_font || '' }
-						options={ [
-							{
-								value: '',
-								label: __(
-									'Same as the text',
-									'campaign-bandit'
-								),
-							},
-							...fonts,
-						] }
-						onChange={ ( headingFont ) =>
-							set( { heading_font: headingFont } )
-						}
-						__nextHasNoMarginBottom
-						__next40pxDefaultSize
-					/>
-					{ colour( 'text', __( 'Text', 'campaign-bandit' ) ) }
-					{ colour(
-						'background',
-						__( 'Background', 'campaign-bandit' )
-					) }
-					{ colour(
-						'accent',
-						__( 'Buttons and links', 'campaign-bandit' )
-					) }
-					{ colour(
-						'accent_text',
-						__( 'Button text', 'campaign-bandit' )
-					) }
-					{ colour(
-						'accent_hover',
-						__( 'Buttons on hover', 'campaign-bandit' )
-					) }
-					<RangeControl
-						label={ __( 'Corner radius (px)', 'campaign-bandit' ) }
-						value={ Number( styles.radius ) || 0 }
-						min={ 0 }
-						max={ 32 }
-						onChange={ ( radius ) =>
-							set( { radius: radius ?? 0 } )
-						}
-						__nextHasNoMarginBottom
-						__next40pxDefaultSize
-					/>
-					<RangeControl
-						label={ __(
-							'Text size on phones (%)',
-							'campaign-bandit'
-						) }
-						help={ __(
-							'Smaller text fits more on a phone; larger is easier to read.',
-							'campaign-bandit'
-						) }
-						value={ Number( styles.mobile_scale ) || 100 }
-						min={ 80 }
-						max={ 120 }
-						onChange={ ( scale ) =>
-							set( { mobile_scale: scale ?? 100 } )
-						}
-						__nextHasNoMarginBottom
-						__next40pxDefaultSize
-					/>
-					<p className="cbandit-note">
-						{ __(
-							'Colours set on a block still win: these are the campaign’s defaults.',
-							'campaign-bandit'
-						) }
-					</p>
-				</>
-			) }
 		</div>
 	);
 }
@@ -482,10 +293,21 @@ export function AppearancePanel( { settings, update } ) {
 						__nextHasNoMarginBottom
 					/>
 				) }
-				{ format === 'modal' && (
-					<Closing settings={ settings } update={ update } />
+				{ /* Clicking outside to close, and the campaign's own fonts and
+				   colours, come with the add-on (decision 0037). */ }
+				{ format === 'modal' &&
+					applyFilters(
+						'campaignbandit.editor.closeBehaviour',
+						null,
+						settings,
+						update
+					) }
+				{ applyFilters(
+					'campaignbandit.editor.campaignStyles',
+					null,
+					settings,
+					update
 				) }
-				<CampaignStyles settings={ settings } update={ update } />
 			</div>
 		</PluginDocumentSettingPanel>
 	);

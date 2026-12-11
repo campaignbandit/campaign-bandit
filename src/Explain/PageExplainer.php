@@ -86,7 +86,18 @@ final class PageExplainer {
 	 */
 	public static function facts( string $path, string $query = '' ): array {
 		global $wp, $wp_query, $wp_the_query, $post;
-		$saved = array( $wp, $wp_query, $wp_the_query, $post, $_SERVER, $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- saved to put back, not read as input.
+		$saved = array( $wp, $wp_query, $wp_the_query, $post );
+
+		// WordPress works out what a page is from the request it is serving, so for the
+		// length of this function the request is the page being asked about. Nothing
+		// from the real request is read or used here: the two server values and the
+		// query arguments WordPress's parser looks at are set aside untouched, replaced
+		// with the page's own, and put back exactly as they were.
+		// phpcs:disable WordPress.Security.ValidatedSanitizedInput, WordPress.Security.NonceVerification.Recommended -- set aside to be restored unchanged; never read as input.
+		$real_uri  = $_SERVER['REQUEST_URI'] ?? null;
+		$real_self = $_SERVER['PHP_SELF'] ?? null;
+		$real_get  = $_GET;
+		// phpcs:enable WordPress.Security.ValidatedSanitizedInput, WordPress.Security.NonceVerification.Recommended
 
 		$home                   = rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
 		$_SERVER['REQUEST_URI'] = $home . $path . ( '' !== $query ? '?' . $query : '' );
@@ -109,8 +120,21 @@ final class PageExplainer {
 			$facts = Frontend::page_facts();
 		} finally {
 			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- putting the real request back.
-			list( $wp, $wp_query, $wp_the_query, $post, $_SERVER, $_GET ) = $saved;
-		}
+			list( $wp, $wp_query, $wp_the_query, $post ) = $saved;
+			$_GET                                        = $real_get;
+			foreach (
+				array(
+					'REQUEST_URI' => $real_uri,
+					'PHP_SELF'    => $real_self,
+				) as $name => $value
+			) {
+				if ( null === $value ) {
+					unset( $_SERVER[ $name ] );
+				} else {
+					$_SERVER[ $name ] = $value;
+				}
+			}
+		}//end try
 		return $facts;
 	}
 

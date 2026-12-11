@@ -3,6 +3,7 @@
  * Publish flow. Settings are stored as JSON in the `_campaignbandit_settings` meta;
  * the server normalises them (CampaignSettings).
  */
+import { applyFilters } from '@wordpress/hooks';
 import { registerPlugin } from '@wordpress/plugins';
 import {
 	PluginDocumentSettingPanel,
@@ -30,11 +31,9 @@ import {
 } from '@wordpress/components';
 import { summarise } from './summary';
 import { useHeaderSlot } from './header-slot';
-import { PreviewLive } from './preview-live';
 import { Stage } from './stage';
 import { AppearancePanel, PatternDefaults } from './appearance';
 import { ConditionBuilder } from './conditions';
-import { CopyVariablesPanel } from './copy-variables';
 import './button-actions';
 import {
 	CopyField,
@@ -45,26 +44,13 @@ import {
 	RemoveButton,
 	Section,
 	Segmented,
-	proBadge,
+	planBadge,
 	useOptional,
 } from './ui';
 import './editor.css';
 
 const POST_TYPE = 'cbandit_campaign';
-const config = window.campaignBanditEditor || { locked: {}, plan: 'free' };
-const isLocked = ( control ) => Boolean( config.locked?.[ control ] );
-
-/**
- * A label with the plan that unlocks it, when locked (FR-25).
- *
- * @param {string} label   Label.
- * @param {string} control Control ID.
- * @return {string} Label.
- */
-const pro = ( label, control ) =>
-	isLocked( control )
-		? `${ label } (${ __( 'Pro', 'campaign-bandit' ) })`
-		: label;
+const config = window.campaignBanditEditor || {};
 
 /**
  * Read and write the campaign settings stored in post meta.
@@ -138,7 +124,15 @@ function usePublishStatus( uid ) {
 function publishChecks( status, settings ) {
 	const hasTrigger =
 		settings.format === 'inline' ||
-		TRIGGERS.some( ( tr ) => tr.isSet( settings.triggers || {} ) );
+		// Any trigger at all, including one this editor has no row for. A delay of
+		// nought is a trigger; an empty event name and a switch that is off are not.
+		Object.values( settings.triggers || {} ).some(
+			( value ) =>
+				value !== null &&
+				value !== undefined &&
+				value !== false &&
+				value !== ''
+		);
 	const checks = ( status?.checks || [] ).filter(
 		( c ) => c.id !== 'no_trigger' || ! hasTrigger
 	);
@@ -151,7 +145,7 @@ function publishChecks( status, settings ) {
 			id: 'no_trigger',
 			severity: 'error',
 			message: __(
-				'Choose a trigger, such as on click, after a delay or on scroll.',
+				'Choose a trigger, such as on click or after a delay.',
 				'campaign-bandit'
 			),
 		} );
@@ -564,10 +558,9 @@ function PublishPanel() {
  * The ways a campaign opens (BR-15 to BR-17): how to tell one is set, the value
  * that adds it and the value that removes it.
  */
-const TRIGGERS = [
+const FREE_TRIGGERS = [
 	{
 		id: 'click',
-		control: 'none',
 		title: () => __( 'On click', 'campaign-bandit' ),
 		isSet: ( t ) => Boolean( t.click ),
 		on: { click: true },
@@ -575,46 +568,25 @@ const TRIGGERS = [
 	},
 	{
 		id: 'delay',
-		control: 'none',
 		title: () => __( 'After a delay', 'campaign-bandit' ),
 		isSet: ( t ) =>
 			t.delay_seconds !== null && t.delay_seconds !== undefined,
 		on: { delay_seconds: 5 },
 		off: { delay_seconds: null },
 	},
-	{
-		id: 'scroll',
-		control: 'trigger_scroll',
-		title: () => __( 'On scroll', 'campaign-bandit' ),
-		isSet: ( t ) => Boolean( t.scroll_percent ),
-		on: { scroll_percent: 50 },
-		off: { scroll_percent: null },
-	},
-	{
-		id: 'exit',
-		control: 'trigger_exit_intent',
-		title: () => __( 'Exit intent', 'campaign-bandit' ),
-		isSet: ( t ) => Boolean( t.exit_intent ),
-		on: { exit_intent: true },
-		off: { exit_intent: false },
-	},
-	{
-		id: 'hover',
-		control: 'trigger_hover',
-		title: () => __( 'On hover', 'campaign-bandit' ),
-		isSet: ( t ) => Boolean( t.hover ),
-		on: { hover: true },
-		off: { hover: false },
-	},
-	{
-		id: 'event',
-		control: 'trigger_custom_event',
-		title: () => __( 'On an event', 'campaign-bandit' ),
-		isSet: ( t ) => Boolean( t.custom_event ),
-		on: { custom_event: 'campaignbandit:open' },
-		off: { custom_event: '' },
-	},
 ];
+
+/**
+ * The triggers this install offers (decision 0037).
+ *
+ * Click and a delay are this plugin's own, and the only two it has a row for. Anything
+ * added through this filter is a whole trigger: its title, how to tell it is set, the
+ * values that add and remove it, and a `row( triggers, setTrigger )` that draws it.
+ *
+ * @return {Array<Object>} Triggers, with any that were added.
+ */
+const allTriggers = () =>
+	applyFilters( 'campaignbandit.editor.triggers', FREE_TRIGGERS );
 
 /**
  * Campaign panel: the summary card, then format, triggers, goal and offer.
@@ -622,6 +594,9 @@ const TRIGGERS = [
  */
 function CampaignPanel() {
 	const [ s, update ] = useSettings();
+	// Asked for when the panel draws, not when this file loads: whatever adds a
+	// trigger may register after this bundle has run.
+	const TRIGGERS = allTriggers();
 	const t = s.triggers || {};
 	const setTrigger = ( patch ) => update( { triggers: { ...t, ...patch } } );
 	const triggers = useOptional(
@@ -631,8 +606,18 @@ function CampaignPanel() {
 			reset: () => setTrigger( trigger.off ),
 		} ) )
 	);
+	// A campaign can carry a trigger this editor has no row for: a hub published it, or
+	// whatever added it has gone. It still opens that way, so it still counts, and it is
+	// said in words rather than drawn (decision 0055). Saving keeps it: every change
+	// here is a patch over the triggers as they are.
+	const known = TRIGGERS.flatMap( ( tr ) => Object.keys( tr.on ) );
+	const others = Object.keys( t ).some(
+		( key ) => ! known.includes( key ) && Boolean( t[ key ] )
+	);
 	const hasTrigger =
-		s.format === 'inline' || TRIGGERS.some( ( tr ) => tr.isSet( t ) );
+		s.format === 'inline' ||
+		others ||
+		TRIGGERS.some( ( tr ) => tr.isSet( t ) );
 	const available = TRIGGERS.filter( ( tr ) => ! triggers.shown( tr.id ) );
 
 	/**
@@ -671,90 +656,20 @@ function CampaignPanel() {
 						<span>{ __( 'seconds', 'campaign-bandit' ) }</span>
 					</>
 				);
-			case 'scroll':
-				return (
-					<>
-						<span>{ __( 'At', 'campaign-bandit' ) }</span>
-						<InlineNumber
-							label={ __(
-								'Percent scrolled',
-								'campaign-bandit'
-							) }
-							value={ t.scroll_percent }
-							min={ 1 }
-							max={ 100 }
-							onChange={ ( percent ) =>
-								setTrigger( { scroll_percent: percent } )
-							}
-						/>
-						<span>
-							{ __( '% of the page', 'campaign-bandit' ) }
-						</span>
-					</>
-				);
-			case 'exit':
-				return (
-					<>
-						<span>{ __( 'Exit intent', 'campaign-bandit' ) }</span>
-						<HelpTip
-							text={ __(
-								'Desktop only: when the pointer leaves through the top of the window. Never fires on phones and tablets.',
-								'campaign-bandit'
-							) }
-						/>
-					</>
-				);
-			case 'hover':
-				return (
-					<>
-						<span>{ __( 'On hover', 'campaign-bandit' ) }</span>
-						<HelpTip
-							text={ __(
-								'Hovering or keyboard-focusing a trigger element opens it.',
-								'campaign-bandit'
-							) }
-						/>
-					</>
-				);
-			default:
-				return (
-					<>
-						<span>{ __( 'On event', 'campaign-bandit' ) }</span>
-						<input
-							className="cbandit-inline-text"
-							aria-label={ __( 'Event name', 'campaign-bandit' ) }
-							value={ t.custom_event || '' }
-							onChange={ ( e ) =>
-								setTrigger( {
-									custom_event: e.target.value.trim(),
-								} )
-							}
-						/>
-						<HelpTip
-							text={ __(
-								'A JavaScript event fired on the page, for example wc-blocks_added_to_cart.',
-								'campaign-bandit'
-							) }
-						/>
-					</>
-				);
+			default: {
+				// A trigger this file does not know brings its own row with it.
+				const added = TRIGGERS.find( ( tr ) => tr.id === id );
+				return added && added.row ? added.row( t, setTrigger ) : null;
+			}
 		}
 	};
 
-	const formats = [
+	// Modal and inline are this plugin's formats. A format added through this filter
+	// brings its own controls (decision 0037).
+	const formats = applyFilters( 'campaignbandit.editor.formats', [
 		{ value: 'modal', label: __( 'Modal', 'campaign-bandit' ) },
 		{ value: 'inline', label: __( 'Inline', 'campaign-bandit' ) },
-		{
-			value: 'slide_in',
-			label: __( 'Slide-in', 'campaign-bandit' ),
-			locked: isLocked( 'format_slide_in' ),
-		},
-		{
-			value: 'bar',
-			label: __( 'Bar', 'campaign-bandit' ),
-			locked: isLocked( 'format_bar' ),
-		},
-	];
+	] );
 
 	return (
 		<PluginDocumentSettingPanel
@@ -769,7 +684,7 @@ function CampaignPanel() {
 				<Section
 					title={ __( 'Format', 'campaign-bandit' ) }
 					help={ __(
-						'Modal: centred over the page. Inline: placed in content with the block or shortcode. Slide-in: in a corner. Bar: a sticky strip at the top or bottom.',
+						'Modal: centred over the page. Inline: placed in content with the block or shortcode.',
 						'campaign-bandit'
 					) }
 				>
@@ -779,113 +694,13 @@ function CampaignPanel() {
 						options={ formats }
 						onChange={ ( format ) => update( { format } ) }
 					/>
-					{ s.format === 'slide_in' && (
-						<SelectControl
-							label={ __( 'Corner', 'campaign-bandit' ) }
-							hideLabelFromVision
-							value={ s.corner || 'bottom_right' }
-							options={ [
-								{
-									value: 'bottom_right',
-									label: __(
-										'Bottom right corner',
-										'campaign-bandit'
-									),
-								},
-								{
-									value: 'bottom_left',
-									label: __(
-										'Bottom left corner',
-										'campaign-bandit'
-									),
-								},
-								{
-									value: 'top_right',
-									label: __(
-										'Top right corner',
-										'campaign-bandit'
-									),
-								},
-								{
-									value: 'top_left',
-									label: __(
-										'Top left corner',
-										'campaign-bandit'
-									),
-								},
-							] }
-							onChange={ ( corner ) => update( { corner } ) }
-							__nextHasNoMarginBottom
-							__next40pxDefaultSize
-						/>
-					) }
-					{ s.format === 'bar' && (
-						<SelectControl
-							label={ __( 'Position', 'campaign-bandit' ) }
-							hideLabelFromVision
-							value={ s.bar_position || 'bottom' }
-							options={ [
-								{
-									value: 'bottom',
-									label: __(
-										'Bottom of the screen',
-										'campaign-bandit'
-									),
-								},
-								{
-									value: 'top',
-									label: __(
-										'Top of the screen',
-										'campaign-bandit'
-									),
-								},
-							] }
-							onChange={ ( position ) =>
-								update( { bar_position: position } )
-							}
-							__nextHasNoMarginBottom
-							__next40pxDefaultSize
-						/>
-					) }
-					{ s.format === 'bar' && s.bar_position === 'top' && (
-						<>
-							<TextControl
-								type="number"
-								min={ 0 }
-								max={ 300 }
-								label={ __(
-									'Top offset (px)',
-									'campaign-bandit'
-								) }
-								help={ __(
-									'Moves the bar below a sticky site header: enter the header’s height. On a hub, each site can set its own in Site settings.',
-									'campaign-bandit'
-								) }
-								value={ s.appearance?.bar_offset ?? 0 }
-								onChange={ ( value ) => {
-									const n = parseInt( value, 10 );
-									update( {
-										appearance: {
-											...( s.appearance || {} ),
-											bar_offset: Number.isNaN( n )
-												? 0
-												: Math.max(
-														0,
-														Math.min( 300, n )
-													),
-										},
-									} );
-								} }
-								__nextHasNoMarginBottom
-								__next40pxDefaultSize
-							/>
-							<p className="cbandit-note cbandit-note--warning">
-								{ __(
-									'On phones, a bar at the top can cover the site’s header or menu. A bar at the bottom is usually safer.',
-									'campaign-bandit'
-								) }
-							</p>
-						</>
+					{ /* A format added to the list above brings its own controls here
+					   (decision 0037). Modal and inline need none. */ }
+					{ applyFilters(
+						'campaignbandit.editor.formatControls',
+						null,
+						s,
+						update
 					) }
 				</Section>
 
@@ -918,6 +733,14 @@ function CampaignPanel() {
 								/>
 							</div>
 						) ) }
+						{ others && (
+							<p className="cbandit-note">
+								{ __(
+									'This campaign also opens in a way that was set outside this editor. It is kept as it is.',
+									'campaign-bandit'
+								) }
+							</p>
+						) }
 						{ available.length > 0 && (
 							<SelectControl
 								label={ __(
@@ -941,8 +764,7 @@ function CampaignPanel() {
 									},
 									...available.map( ( tr ) => ( {
 										value: tr.id,
-										label: pro( tr.title(), tr.control ),
-										disabled: isLocked( tr.control ),
+										label: tr.title(),
 									} ) ),
 								] }
 								onChange={ ( id ) => {
@@ -1021,72 +843,6 @@ function CampaignPanel() {
 }
 
 /**
- * Now as a datetime-local value ("YYYY-MM-DDTHH:MM"), plus some days.
- *
- * @param {number} [days] Days to add.
- * @return {string} Local date and time.
- */
-const localNow = ( days = 0 ) => {
-	const d = new Date( Date.now() + days * 86400000 );
-	d.setMinutes( d.getMinutes() - d.getTimezoneOffset() );
-	return d.toISOString().slice( 0, 16 );
-};
-
-/**
- * One end of the schedule: "Now" or "Forever" until set, then a date field with
- * a clear button (Block Visibility's From / To).
- *
- * @param {Object}                  props          Props.
- * @param {string}                  props.label    "From" or "To".
- * @param {string}                  props.empty    Text while unset: "Now" or "Forever".
- * @param {string|null}             props.value    "Y-m-d H:i", or null.
- * @param {() => string}            props.initial  Value to start from when clicked.
- * @param {boolean}                 props.disabled Locked.
- * @param {(value: string) => void} props.onChange Called with the new value ('' clears).
- */
-function DateRow( { label, empty, value, initial, disabled, onChange } ) {
-	return (
-		<div className="cbandit-date-row">
-			<span className="cbandit-date-label">{ label }</span>
-			{ value ? (
-				<>
-					<input
-						type="datetime-local"
-						className="cbandit-date-input"
-						aria-label={ label }
-						value={ value.replace( ' ', 'T' ) }
-						onChange={ ( e ) => onChange( e.target.value ) }
-					/>
-					<RemoveButton
-						label={ sprintf(
-							/* translators: %s: "From" or "To". */
-							__( 'Clear “%s”', 'campaign-bandit' ),
-							label
-						) }
-						onClick={ () => onChange( '' ) }
-					/>
-				</>
-			) : (
-				<Button
-					className="cbandit-date-empty"
-					disabled={ disabled }
-					accessibleWhenDisabled
-					onClick={ () => onChange( initial() ) }
-					aria-label={ sprintf(
-						/* translators: 1: "From" or "To", 2: "Now" or "Forever". */
-						__( '%1$s: %2$s. Choose a date', 'campaign-bandit' ),
-						label,
-						empty
-					) }
-				>
-					{ empty }
-				</Button>
-			) }
-		</div>
-	);
-}
-
-/**
  * Display conditions: rule sets, then the default page exclusions (BR-01, BR-06).
  */
 function AudiencePanel() {
@@ -1138,462 +894,7 @@ function AudiencePanel() {
 }
 
 /**
- * Days of the week in the site's week order, with short and full names.
- *
- * @return {Array<{day: number, short: string, name: string}>} Days.
- */
-const weekDays = () => {
-	const days = [
-		[ __( 'Su', 'campaign-bandit' ), __( 'Sunday', 'campaign-bandit' ) ],
-		[ __( 'Mo', 'campaign-bandit' ), __( 'Monday', 'campaign-bandit' ) ],
-		[ __( 'Tu', 'campaign-bandit' ), __( 'Tuesday', 'campaign-bandit' ) ],
-		[ __( 'We', 'campaign-bandit' ), __( 'Wednesday', 'campaign-bandit' ) ],
-		[ __( 'Th', 'campaign-bandit' ), __( 'Thursday', 'campaign-bandit' ) ],
-		[ __( 'Fr', 'campaign-bandit' ), __( 'Friday', 'campaign-bandit' ) ],
-		[ __( 'Sa', 'campaign-bandit' ), __( 'Saturday', 'campaign-bandit' ) ],
-	].map( ( [ short, name ], day ) => ( { day, short, name } ) );
-	const start = config.startOfWeek || 0;
-	return [ ...days.slice( start ), ...days.slice( 0, start ) ];
-};
-
-/**
- * Date & time (BR-08): schedules joined by "or". Each has From "Now" / To
- * "Forever" and optional days of the week.
- */
-function SchedulePanel() {
-	const [ s, update ] = useSettings();
-	const r = s.rules || {};
-	// Drafts saved before BR-08 hold a single schedule.
-	const schedules = r.schedules || ( r.schedule ? [ r.schedule ] : [] );
-	const locked = isLocked( 'schedule' );
-	const setSchedules = ( next ) =>
-		update( { rules: { ...r, schedule: undefined, schedules: next } } );
-	const setOne = ( index, patch ) =>
-		setSchedules(
-			schedules.map( ( one, i ) =>
-				i === index ? { ...one, ...patch } : one
-			)
-		);
-
-	return (
-		<PluginDocumentSettingPanel
-			name="campaign-bandit-schedule"
-			title={ __( 'Date & time', 'campaign-bandit' ) }
-		>
-			<div className="cbandit-panel">
-				{ schedules.length === 0 && (
-					<p className="cbandit-everyone">
-						{ __( 'Any time.', 'campaign-bandit' ) }
-						{ locked && (
-							<>
-								{ ' ' }
-								<span className="cbandit-badge">
-									{ proBadge() }
-								</span>
-							</>
-						) }
-					</p>
-				) }
-				{ schedules.map( ( one, index ) => (
-					<div key={ index } className="cbandit-schedule">
-						{ index > 0 && (
-							<div
-								className="cbandit-connector"
-								aria-hidden="true"
-							>
-								<span>{ __( 'or', 'campaign-bandit' ) }</span>
-							</div>
-						) }
-						<Section
-							title={
-								schedules.length > 1
-									? sprintf(
-											/* translators: %d: schedule number. */
-											__(
-												'Schedule %d',
-												'campaign-bandit'
-											),
-											index + 1
-										)
-									: __( 'Schedule', 'campaign-bandit' )
-							}
-							help={ __(
-								'In the site’s timezone. With several schedules, the campaign can show while any one applies.',
-								'campaign-bandit'
-							) }
-							actions={
-								<RemoveButton
-									label={ __(
-										'Remove schedule',
-										'campaign-bandit'
-									) }
-									onClick={ () =>
-										setSchedules(
-											schedules.filter(
-												( _, i ) => i !== index
-											)
-										)
-									}
-								/>
-							}
-						>
-							<DateRow
-								label={ __( 'From', 'campaign-bandit' ) }
-								empty={ __( 'Now', 'campaign-bandit' ) }
-								value={ one.start }
-								initial={ () => localNow() }
-								disabled={ locked }
-								onChange={ ( start ) =>
-									setOne( index, { start } )
-								}
-							/>
-							<DateRow
-								label={ __( 'To', 'campaign-bandit' ) }
-								empty={ __( 'Forever', 'campaign-bandit' ) }
-								value={ one.end }
-								initial={ () => localNow( 30 ) }
-								disabled={ locked }
-								onChange={ ( end ) => setOne( index, { end } ) }
-							/>
-							<p className="cbandit-rule-label">
-								{ ( one.days || [] ).length
-									? __( 'On these days', 'campaign-bandit' )
-									: __(
-											'Every day, or only on…',
-											'campaign-bandit'
-										) }
-							</p>
-							<div
-								className="cbandit-days"
-								role="group"
-								aria-label={ __(
-									'Days of the week',
-									'campaign-bandit'
-								) }
-							>
-								{ weekDays().map( ( { day, short, name } ) => {
-									const days = one.days || [];
-									const on = days.includes( day );
-									return (
-										<Button
-											key={ day }
-											aria-pressed={ on }
-											label={ name }
-											showTooltip
-											disabled={ locked }
-											accessibleWhenDisabled
-											onClick={ () =>
-												setOne( index, {
-													days: on
-														? days.filter(
-																( d ) =>
-																	d !== day
-															)
-														: [
-																...days,
-																day,
-															].sort(),
-												} )
-											}
-										>
-											{ short }
-										</Button>
-									);
-								} ) }
-							</div>
-						</Section>
-					</div>
-				) ) }
-				{ schedules.length > 0 && (
-					<ToggleControl
-						label={ __(
-							'Hide when schedules apply',
-							'campaign-bandit'
-						) }
-						help={
-							r.hide_during_schedules
-								? __(
-										'Shows at any time except during these schedules.',
-										'campaign-bandit'
-									)
-								: undefined
-						}
-						disabled={ locked }
-						checked={ Boolean( r.hide_during_schedules ) }
-						onChange={ ( on ) =>
-							update( {
-								rules: { ...r, hide_during_schedules: on },
-							} )
-						}
-						__nextHasNoMarginBottom
-					/>
-				) }
-				{ schedules.length < 10 && (
-					<div className="cbandit-actions">
-						<Button
-							variant="link"
-							disabled={ locked }
-							onClick={ () =>
-								setSchedules( [
-									...schedules,
-									{ start: null, end: null, days: [] },
-								] )
-							}
-						>
-							{ pro(
-								__( 'Add schedule', 'campaign-bandit' ),
-								'schedule'
-							) }
-						</Button>
-					</div>
-				) }
-			</div>
-		</PluginDocumentSettingPanel>
-	);
-}
-
-/**
- * Frequency: how often it shows, hiding after close or sign-up, and the optional same-offer
- * rule and priority (BR-10 to BR-13).
- */
-function FrequencyPanel() {
-	const [ s, update ] = useSettings();
-	const optional = useOptional( [
-		{
-			id: 'same_offer',
-			isSet: Boolean( s.hide_after_same_offer ),
-			reset: () => update( { hide_after_same_offer: false } ),
-		},
-		{
-			id: 'priority',
-			isSet: ( s.priority ?? 0 ) !== 0,
-			reset: () => update( { priority: 0 } ),
-		},
-	] );
-	if ( s.format === 'inline' ) {
-		return null;
-	}
-	const f = s.frequency || { type: 'every_n_days', days: 7 };
-	const suppressionLocked = isLocked( 'suppression' );
-	const frequencyLocked = isLocked( 'frequency' );
-
-	return (
-		<PluginDocumentSettingPanel
-			name="campaign-bandit-frequency"
-			title={ __( 'Frequency', 'campaign-bandit' ) }
-		>
-			<div className="cbandit-panel">
-				<Section
-					title={ __( 'Show at most', 'campaign-bandit' ) }
-					badge={ frequencyLocked ? proBadge() : undefined }
-					help={ __(
-						'Counted per visitor on this site. A visit ends after 30 minutes without a page view.',
-						'campaign-bandit'
-					) }
-					actions={
-						<OptionsMenu
-							label={ __(
-								'Frequency options',
-								'campaign-bandit'
-							) }
-							optional={ optional }
-							items={ [
-								{
-									id: 'same_offer',
-									title: __(
-										'Hide after the same offer',
-										'campaign-bandit'
-									),
-									locked: suppressionLocked,
-								},
-								{
-									id: 'priority',
-									title: __( 'Priority', 'campaign-bandit' ),
-									locked: isLocked( 'priority' ),
-								},
-							] }
-						/>
-					}
-				>
-					{ frequencyLocked ? (
-						<p className="cbandit-sentence">
-							{ __( 'Once every 7 days.', 'campaign-bandit' ) }
-						</p>
-					) : (
-						<div className="cbandit-sentence cbandit-nowrap">
-							<SelectControl
-								label={ __( 'How often', 'campaign-bandit' ) }
-								hideLabelFromVision
-								value={ f.type }
-								options={ [
-									{
-										value: 'every_n_days',
-										label: __(
-											'once every…',
-											'campaign-bandit'
-										),
-									},
-									{
-										value: 'once_per_visit',
-										label: __(
-											'once per visit',
-											'campaign-bandit'
-										),
-									},
-									{
-										value: 'every_view',
-										label: __(
-											'on every page view',
-											'campaign-bandit'
-										),
-									},
-								] }
-								onChange={ ( type ) =>
-									update( { frequency: { ...f, type } } )
-								}
-								__nextHasNoMarginBottom
-								__next40pxDefaultSize
-							/>
-							{ f.type === 'every_n_days' && (
-								<>
-									<InlineNumber
-										label={ __(
-											'Days',
-											'campaign-bandit'
-										) }
-										value={ f.days ?? 7 }
-										min={ 1 }
-										max={ 365 }
-										onChange={ ( days ) =>
-											update( {
-												frequency: { ...f, days },
-											} )
-										}
-									/>
-									<span>
-										{ __( 'days', 'campaign-bandit' ) }
-									</span>
-								</>
-							) }
-						</div>
-					) }
-				</Section>
-
-				<div className="cbandit-item">
-					<span>{ __( 'If closed, hide', 'campaign-bandit' ) }</span>
-					<InlineNumber
-						label={ __(
-							'Days hidden after closing',
-							'campaign-bandit'
-						) }
-						value={ s.dismiss_days ?? 30 }
-						min={ 0 }
-						max={ 365 }
-						disabled={ suppressionLocked }
-						onChange={ ( days ) =>
-							update( { dismiss_days: days } )
-						}
-					/>
-					<span>{ __( 'days', 'campaign-bandit' ) }</span>
-					{ suppressionLocked && (
-						<span className="cbandit-badge">{ proBadge() }</span>
-					) }
-					<HelpTip
-						text={ __(
-							'0 means closing it doesn’t hide it. Closing is the close button, Esc, or clicking outside.',
-							'campaign-bandit'
-						) }
-					/>
-				</div>
-
-				<div className="cbandit-item">
-					<ToggleControl
-						label={ pro(
-							__(
-								'Never show again after a sign-up',
-								'campaign-bandit'
-							),
-							'suppression'
-						) }
-						disabled={ suppressionLocked }
-						checked={ s.suppress_after_conversion !== false }
-						onChange={ ( on ) =>
-							update( { suppress_after_conversion: on } )
-						}
-						__nextHasNoMarginBottom
-					/>
-				</div>
-
-				{ optional.shown( 'same_offer' ) && (
-					<div className="cbandit-item">
-						<ToggleControl
-							label={ __(
-								'Hide after a sign-up for the same offer elsewhere',
-								'campaign-bandit'
-							) }
-							disabled={ ! s.offer }
-							checked={ Boolean( s.hide_after_same_offer ) }
-							onChange={ ( on ) =>
-								update( { hide_after_same_offer: on } )
-							}
-							__nextHasNoMarginBottom
-						/>
-						<HelpTip
-							text={
-								s.offer
-									? __(
-											'Hides this campaign from visitors who already converted on another campaign with the same offer.',
-											'campaign-bandit'
-										)
-									: __(
-											'Set an offer in the Campaign panel first.',
-											'campaign-bandit'
-										)
-							}
-						/>
-						<RemoveButton
-							label={ __(
-								'Remove the same-offer rule',
-								'campaign-bandit'
-							) }
-							onClick={ () => optional.remove( 'same_offer' ) }
-						/>
-					</div>
-				) }
-
-				{ optional.shown( 'priority' ) && (
-					<div className="cbandit-item">
-						<span>{ __( 'Priority', 'campaign-bandit' ) }</span>
-						<InlineNumber
-							label={ __( 'Priority', 'campaign-bandit' ) }
-							value={ s.priority ?? 0 }
-							min={ -1000 }
-							max={ 1000 }
-							onChange={ ( priority ) => update( { priority } ) }
-						/>
-						<HelpTip
-							text={ __(
-								'When several popups qualify on a page, only the highest priority one opens. Ties go to the most recently published.',
-								'campaign-bandit'
-							) }
-						/>
-						<RemoveButton
-							label={ __( 'Remove priority', 'campaign-bandit' ) }
-							onClick={ () => optional.remove( 'priority' ) }
-						/>
-					</div>
-				) }
-			</div>
-		</PluginDocumentSettingPanel>
-	);
-}
-
-/**
- * Destinations (FR-52): which webhooks receive this campaign's leads. Leads are
- * always stored on the site first (BR-40). Pro and above; Free shows it locked.
- */
-/**
- * Notifications (FR-56): who gets the new-lead email for this campaign.
+ * Notifications (FR-56): who is emailed when this campaign brings in a lead.
  */
 function NotificationsPanel() {
 	const [ s, update ] = useSettings();
@@ -1664,114 +965,6 @@ function NotificationsPanel() {
 	);
 }
 
-function DestinationsPanel() {
-	const [ s, update ] = useSettings();
-	const locked = isLocked( 'destinations' );
-	const [ list, setList ] = useState( null );
-	const chosen = s.destinations || [];
-
-	useEffect( () => {
-		if ( locked ) {
-			return;
-		}
-		apiFetch( { path: `/${ config.namespace }/destinations` } )
-			.then( setList )
-			.catch( () => setList( [] ) );
-	}, [ locked ] );
-
-	const toggle = ( id, on ) =>
-		update( {
-			destinations: on
-				? [ ...chosen, id ]
-				: chosen.filter( ( x ) => x !== id ),
-		} );
-
-	return (
-		<PluginDocumentSettingPanel
-			name="campaign-bandit-destinations"
-			title={ __( 'Destinations', 'campaign-bandit' ) }
-		>
-			<div className="cbandit-panel">
-				{ locked && (
-					<p className="cbandit-note">
-						{ __(
-							'Leads are stored on this site. Pro also sends them to webhooks, such as Zapier or Make.',
-							'campaign-bandit'
-						) }{ ' ' }
-						<span className="cbandit-badge">{ proBadge() }</span>
-					</p>
-				) }
-				{ ! locked && null === list && (
-					<p className="cbandit-note">
-						{ __( 'Loading destinations…', 'campaign-bandit' ) }
-					</p>
-				) }
-				{ ! locked && null !== list && list.length === 0 && (
-					<p className="cbandit-note">
-						{ __(
-							'No destinations yet. Leads are stored on this site.',
-							'campaign-bandit'
-						) }{ ' ' }
-						{ config.destinationsUrl && (
-							<a href={ config.destinationsUrl }>
-								{ __( 'Add a webhook', 'campaign-bandit' ) }
-							</a>
-						) }
-					</p>
-				) }
-				{ ! locked && null !== list && list.length > 0 && (
-					<>
-						<p className="cbandit-note">
-							{ __(
-								'Each lead is stored on this site, then sent to the destinations you choose.',
-								'campaign-bandit'
-							) }
-						</p>
-						{ list.map( ( d ) => {
-							let hint = '';
-							if ( ! d.enabled ) {
-								hint = __( 'Disabled', 'campaign-bandit' );
-							} else if ( d.flagged ) {
-								hint = __(
-									'Needs attention',
-									'campaign-bandit'
-								);
-							}
-							return (
-								<div className="cbandit-item" key={ d.id }>
-									<ToggleControl
-										label={
-											hint
-												? `${ d.name } (${ hint })`
-												: d.name
-										}
-										checked={ chosen.includes( d.id ) }
-										onChange={ ( on ) =>
-											toggle( d.id, on )
-										}
-										__nextHasNoMarginBottom
-									/>
-								</div>
-							);
-						} ) }
-						{ chosen.length > 0 && (
-							<p className="cbandit-note">
-								{ __(
-									'Changes apply to leads from the next published version.',
-									'campaign-bandit'
-								) }
-							</p>
-						) }
-					</>
-				) }
-			</div>
-		</PluginDocumentSettingPanel>
-	);
-}
-
-/**
- * The canvas drawn as the page the campaign appears on (S4).
- */
 function CanvasStage() {
 	const [ settings, update ] = useSettings();
 	return (
@@ -1795,22 +988,6 @@ function Appearance() {
 }
 
 /**
- * Copy variables (FR-26): the campaign's definitions and their defaults.
- */
-function CopyVariables() {
-	const [ settings, update ] = useSettings();
-	return <CopyVariablesPanel settings={ settings } update={ update } />;
-}
-
-/**
- * Preview in the top bar (FR-28), for the campaign being edited.
- */
-function PreviewSlot() {
-	const [ , , uid ] = useSettings();
-	return <PreviewLive uid={ uid } />;
-}
-
-/**
  * Show the panels only in the campaign editor.
  */
 function CampaignSidebar() {
@@ -1824,19 +1001,49 @@ function CampaignSidebar() {
 	return (
 		<>
 			<CanvasStage />
-			<PreviewSlot />
 			<ReviewPublish />
 			<PublishPanel />
 			<CampaignPanel />
 			<Appearance />
 			<AudiencePanel />
-			<CopyVariables />
-			<SchedulePanel />
-			<FrequencyPanel />
 			<NotificationsPanel />
-			<DestinationsPanel />
+			{ /* Where the add-on mounts its own panels: schedules, frequency and
+			   priority, destinations, copy variables (decision 0037). Each is a
+			   component it registers through this filter, in the order it gives. */ }
+			{ applyFilters( 'campaignbandit.editor.panels', [] ).map(
+				( Panel, i ) => (
+					<Panel key={ i } />
+				)
+			) }
 		</>
 	);
 }
+
+/**
+ * What the add-on's editor builds on (decision 0037).
+ *
+ * The two plugins ship separately, so the add-on cannot import from this one: it reads
+ * these off the page instead. Deliberately nothing but references -- the helpers this
+ * file already uses and the settings hook -- so that merging the plugins back together
+ * means replacing a destructure with the import it had before, and deleting this.
+ *
+ * Renaming anything here breaks an installed add-on. Add rather than rename.
+ */
+window.campaignBandit = window.campaignBandit || {};
+window.campaignBandit.editor = {
+	useSettings,
+	useHeaderSlot,
+	Section,
+	Segmented,
+	Field,
+	HelpTip,
+	InlineNumber,
+	OptionsMenu,
+	RemoveButton,
+	CopyField,
+	useOptional,
+	planBadge,
+	ConditionBuilder,
+};
 
 registerPlugin( 'campaign-bandit', { render: CampaignSidebar } );

@@ -19,12 +19,24 @@ final class NonceStore {
 
 	/**
 	 * Hook the hourly clean-up.
+	 *
+	 * The scheduling waits for `init`, as `SyncClient::register()` does, and for the same
+	 * reason. `wp_schedule_event()` validates the recurrence through `wp_get_schedules()`,
+	 * which fires `cron_schedules`, and a schedule added there carries a translated
+	 * display name -- so scheduling during `plugins_loaded` translates before `init` and
+	 * WordPress 6.7 and later report `_load_textdomain_just_in_time` on a fresh install.
+	 * Nothing here needs to run earlier: the clean-up is hourly.
 	 */
 	public static function register(): void {
 		add_action( self::HOOK, array( self::class, 'cleanup' ) );
-		if ( ! wp_next_scheduled( self::HOOK ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::HOOK );
-		}
+		add_action(
+			'init',
+			static function (): void {
+				if ( ! wp_next_scheduled( self::HOOK ) ) {
+					wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::HOOK );
+				}
+			}
+		);
 	}
 
 	/**

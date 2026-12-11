@@ -92,18 +92,22 @@ final class LeadsListTable extends WP_List_Table {
 	 * @return array<string, string>
 	 */
 	protected function get_views(): array {
-		$labels = array( '' => __( 'All', 'campaign-bandit' ) );
-		if ( LeadsScreen::delivery_enabled() ) {
-			$labels['delivered'] = __( 'Delivered', 'campaign-bandit' );
-			$labels['retrying']  = __( 'Retrying', 'campaign-bandit' );
-			$labels['failed']    = __( 'Failed', 'campaign-bandit' );
-		}
-		$labels['stored_only'] = __( 'Stored only', 'campaign-bandit' );
-		$labels['test']        = __( 'Test (staging)', 'campaign-bandit' );
-		$views                 = array();
+		$labels = array(
+			''            => __( 'All', 'campaign-bandit' ),
+			'delivered'   => __( 'Delivered', 'campaign-bandit' ),
+			'retrying'    => __( 'Retrying', 'campaign-bandit' ),
+			'failed'      => __( 'Failed', 'campaign-bandit' ),
+			'stored_only' => __( 'Stored only', 'campaign-bandit' ),
+			'test'        => __( 'Test (staging)', 'campaign-bandit' ),
+		);
+		// A view appears when it has leads to show, and for no other reason: delivery
+		// results exist where something delivers, and test leads only on staging
+		// connections (BR-33). The view being looked at stays, so it never vanishes
+		// from under the person reading it (decision 0055).
+		$by_count = array( 'delivered', 'retrying', 'failed', 'test' );
+		$views    = array();
 		foreach ( $labels as $status => $label ) {
-			// Test leads exist only on staging connections (BR-33); hide the view until there are some.
-			if ( 'test' === $status && 0 === ( $this->counts['test'] ?? 0 ) ) {
+			if ( in_array( $status, $by_count, true ) && 0 === ( $this->counts[ $status ] ?? 0 ) && $this->filter->status !== $status ) {
 				continue;
 			}
 			$views[ '' === $status ? 'all' : $status ] = sprintf(

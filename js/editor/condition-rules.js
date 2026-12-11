@@ -43,3 +43,25 @@ export function ruleIsIncomplete( rule ) {
 			return false;
 	}
 }
+
+/**
+ * A condition with its rule sets replaced, and everything else about it kept.
+ *
+ * New conditions are always saved as an OR of ANDs (BR-06). What the builder must never
+ * do is lose something it has no control for: a condition can arrive inverted, or with
+ * several rule sets joined by "all", from a hub or from an add-on that has since gone,
+ * and editing one rule in it must not turn "hidden where these match" into "shown where
+ * these match".
+ *
+ * @param {Object}        condition Condition as it is.
+ * @param {Array<Object>} groups    Its rule sets as they should now be.
+ * @return {Object} The condition to save.
+ */
+export function withGroups( condition, groups ) {
+	return {
+		...condition,
+		// A stored "all" between sets is kept; anything simpler becomes "any".
+		logic: ( condition.groups || [] ).length > 1 ? condition.logic : 'any',
+		groups,
+	};
+}

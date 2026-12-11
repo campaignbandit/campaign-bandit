@@ -3,9 +3,10 @@
 Conversion campaigns — popups and inline forms — built in the WordPress block editor,
 with every lead stored in your own WordPress.
 
-This repository holds the **free plugin**, exactly as it is published to the
-[WordPress.org plugin directory](https://wordpress.org/plugins/campaign-bandit/). Each
-commit is one release.
+This repository holds the **free plugin**, exactly as it is released. Each commit is one
+release, and the [releases](https://github.com/campaignbandit/campaign-bandit/releases)
+carry the ZIP to install. Once installed, the plugin updates itself from those releases:
+it is not on the WordPress.org plugin directory.
 
 ## What is here
 
@@ -16,7 +17,7 @@ commit is one release.
 | `build/` | The same JavaScript, compiled and minified — what actually runs |
 | `patterns/` | The starter patterns |
 | `assets/` | Admin styles and scripts |
-| `readme.txt` | The directory listing |
+| `readme.txt` | What WordPress shows about the plugin |
 
 `build/` is generated from `js/`. Both ship so that every line of the plugin can be
 read as it was written.

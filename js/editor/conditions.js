@@ -1,13 +1,13 @@
 /**
  * Display conditions rule builder (BR-06, S4): groups of sentence-style rules.
- * Each row reads Type · Operator · Value. Paid rule types and group logic show
- * locked with the plan that unlocks them (FR-25).
+ * Each row reads Type · Operator · Value. The rule types this install offers come
+ * from a filter: the free plugin's own, plus any the add-on adds (decision 0037).
  */
+import { applyFilters } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	Button,
 	CheckboxControl,
-	ToggleControl,
 	Flex,
 	FlexBlock,
 	FlexItem,
@@ -17,12 +17,16 @@ import {
 } from '@wordpress/components';
 import { HelpTip, RemoveButton } from './ui';
 import { dependsOnSite, pagePath } from './site-rules';
-import { ruleIsIncomplete } from './condition-rules';
-import { SavedConditionRule, SaveAsSaved } from './saved-conditions';
+import { ruleIsIncomplete, withGroups } from './condition-rules';
 import { useEntityRecords } from '@wordpress/core-data';
-import { createContext, useContext, useState } from '@wordpress/element';
+import {
+	createContext,
+	Fragment,
+	useContext,
+	useState,
+} from '@wordpress/element';
 
-const config = window.campaignBanditEditor || { locked: {} };
+const config = window.campaignBanditEditor || {};
 
 /**
  * One site's own content, when rules are built for that site (a saved condition's site
@@ -31,30 +35,21 @@ const config = window.campaignBanditEditor || { locked: {} };
  */
 export const SiteContent = createContext( null );
 
-const isLocked = ( control ) => Boolean( config.locked?.[ control ] );
-const pro = ( label, control ) =>
-	isLocked( control )
-		? `${ label } (${ __( 'Pro', 'campaign-bandit' ) })`
-		: label;
-
-export const RULE_TYPES = () => [
-	{ value: 'page', label: __( 'Page', 'campaign-bandit' ) },
-	{ value: 'path', label: __( 'URL path', 'campaign-bandit' ) },
-	{ value: 'device', label: __( 'Device', 'campaign-bandit' ) },
-	{
-		value: 'param',
-		label: pro(
-			__( 'URL parameter', 'campaign-bandit' ),
-			'url_parameters'
-		),
-		disabled: isLocked( 'url_parameters' ),
-	},
-	{
-		value: 'country',
-		label: pro( __( 'Country', 'campaign-bandit' ), 'country' ),
-		disabled: isLocked( 'country' ),
-	},
-];
+/**
+ * The rules this install offers (decision 0037).
+ *
+ * Page, URL path, device and visitor are this plugin's, and the only four it has an
+ * editor for. Anything added through this filter is a whole rule type: its label, its
+ * `operators`, a `create()` that starts one, and a `Value` component that edits it
+ * (decision 0055).
+ */
+export const RULE_TYPES = () =>
+	applyFilters( 'campaignbandit.editor.ruleTypes', [
+		{ value: 'page', label: __( 'Page', 'campaign-bandit' ) },
+		{ value: 'path', label: __( 'URL path', 'campaign-bandit' ) },
+		{ value: 'device', label: __( 'Device', 'campaign-bandit' ) },
+		{ value: 'visitor', label: __( 'Visitor', 'campaign-bandit' ) },
+	] );
 
 export const OPERATORS = () => ( {
 	page: [
@@ -69,25 +64,25 @@ export const OPERATORS = () => ( {
 		[ 'not_contains', __( 'does not contain', 'campaign-bandit' ) ],
 		[ 'matches', __( 'matches (use * as a wildcard)', 'campaign-bandit' ) ],
 	],
-	param: [
-		[ 'equals', __( 'equals', 'campaign-bandit' ) ],
-		[ 'not_equals', __( 'does not equal', 'campaign-bandit' ) ],
-		[ 'contains', __( 'contains', 'campaign-bandit' ) ],
-		[ 'not_contains', __( 'does not contain', 'campaign-bandit' ) ],
-		[ 'starts_with', __( 'starts with', 'campaign-bandit' ) ],
-		[ 'ends_with', __( 'ends with', 'campaign-bandit' ) ],
-		[ 'exists', __( 'is present', 'campaign-bandit' ) ],
-		[ 'not_exists', __( 'is not present', 'campaign-bandit' ) ],
-	],
 	device: [
 		[ 'is', __( 'is', 'campaign-bandit' ) ],
 		[ 'is_not', __( 'is not', 'campaign-bandit' ) ],
 	],
-	country: [
-		[ 'is', __( 'is', 'campaign-bandit' ) ],
-		[ 'is_not', __( 'is not', 'campaign-bandit' ) ],
+	// The whole state is in the operator: there is no second half to "is" here, and
+	// the value, when there is one, narrows it to particular roles.
+	visitor: [
+		[ 'is', __( 'is logged in', 'campaign-bandit' ) ],
+		[ 'is_not', __( 'is not logged in', 'campaign-bandit' ) ],
 	],
 } );
+
+/**
+ * A rule type as this install offers it, or undefined when nothing here offers it.
+ *
+ * @param {string} type Rule type.
+ * @return {Object|undefined} Its definition.
+ */
+const ruleType = ( type ) => RULE_TYPES().find( ( t ) => t.value === type );
 
 /**
  * A new rule of a type, with sensible starting values.
@@ -96,6 +91,10 @@ export const OPERATORS = () => ( {
  * @return {Object} Rule.
  */
 export function newRule( type ) {
+	const added = ruleType( type );
+	if ( added && added.create ) {
+		return added.create();
+	}
 	switch ( type ) {
 		case '':
 			return { type: '' };
@@ -105,9 +104,9 @@ export function newRule( type ) {
 			return { type, op: 'starts_with', value: '' };
 		case 'device':
 			return { type, op: 'is', value: [ 'mobile' ] };
-		case 'param':
-			return { type, name: 'utm_source', op: 'equals', value: '' };
-		case 'country':
+		// No roles: any logged-in visitor. The commonest use is "is not logged in",
+		// but starting on the negative reads like a trick question in the builder.
+		case 'visitor':
 			return { type, op: 'is', value: [] };
 		case 'condition':
 			return { type, id: '', name: '', condition: { groups: [] } };
@@ -404,19 +403,20 @@ function RuleTypeSelect( { value, onChange, allowSaved = true } ) {
 					label: __( 'Select rule…', 'campaign-bandit' ),
 					disabled: true,
 				},
-				...RULE_TYPES(),
+				// Only what a picker needs: an added type carries more than its
+				// name (its operators and its editor), and none of that is an option.
+				...RULE_TYPES().map( ( { value: type, label } ) => ( {
+					value: type,
+					label,
+				} ) ),
 				// A saved condition (BR-07); not inside another saved condition.
+				// The saved-condition option comes with the library, which the add-on
+				// owns (decision 0037). Offered here only if something added it.
 				...( allowSaved || value === 'condition'
-					? [
-							{
-								value: 'condition',
-								label: pro(
-									__( 'Saved condition…', 'campaign-bandit' ),
-									'saved_conditions'
-								),
-								disabled: isLocked( 'saved_conditions' ),
-							},
-						]
+					? applyFilters(
+							'campaignbandit.editor.savedConditionOption',
+							[]
+						)
 					: [] ),
 			] }
 			onChange={ onChange }
@@ -435,7 +435,11 @@ function RuleTypeSelect( { value, onChange, allowSaved = true } ) {
  * @param {boolean}                [props.allowSaved] Offer saved conditions (not inside one).
  */
 export function RuleRow( { rule, onChange, allowSaved = true } ) {
-	const operators = OPERATORS()[ rule.type ] || [];
+	// A client site's own roles when the builder is fed one (BR-76), else this site's.
+	const site = useContext( SiteContent );
+	const added = ruleType( rule.type );
+	const operators =
+		OPERATORS()[ rule.type ] || ( added && added.operators ) || [];
 	const list = Array.isArray( rule.value ) ? rule.value : [];
 	const typeSelect = (
 		<RuleTypeSelect
@@ -447,14 +451,41 @@ export function RuleRow( { rule, onChange, allowSaved = true } ) {
 	if ( ! rule.type ) {
 		return <div className="cbandit-rule">{ typeSelect }</div>;
 	}
+	// A rule of a type nothing here offers: a hub published it, or whatever wrote it
+	// has gone. The site still evaluates it, so it is stated and left alone rather than
+	// opened in an editor this plugin does not have (decision 0055). It can be removed,
+	// with the button beside it, and is otherwise saved exactly as it arrived.
+	const kept = (
+		<div className="cbandit-rule">
+			<p className="cbandit-note">
+				{ __(
+					'A rule that was set outside this editor. It still applies, and is kept as it is.',
+					'campaign-bandit'
+				) }
+			</p>
+		</div>
+	);
 	if ( rule.type === 'condition' ) {
-		return (
+		const saved = applyFilters(
+			'campaignbandit.editor.savedConditionRule',
+			null,
+			rule,
+			onChange
+		);
+		return saved ? (
 			<div className="cbandit-rule">
 				{ typeSelect }
-				<SavedConditionRule rule={ rule } onChange={ onChange } />
+				{ saved }
 			</div>
+		) : (
+			kept
 		);
 	}
+
+	if ( ! added ) {
+		return kept;
+	}
+	const AddedValue = added.Value;
 
 	return (
 		<div className="cbandit-rule">
@@ -471,42 +502,7 @@ export function RuleRow( { rule, onChange, allowSaved = true } ) {
 				__nextHasNoMarginBottom
 				__next40pxDefaultSize
 			/>
-			{ rule.type === 'param' && (
-				<div className="cbandit-sentence">
-					<input
-						className="cbandit-inline-text"
-						aria-label={ __(
-							'Parameter name (case-sensitive)',
-							'campaign-bandit'
-						) }
-						placeholder="utm_source"
-						value={ rule.name || '' }
-						onChange={ ( e ) =>
-							onChange( { ...rule, name: e.target.value.trim() } )
-						}
-					/>
-					{ ! [ 'exists', 'not_exists' ].includes( rule.op ) && (
-						<input
-							className="cbandit-inline-text"
-							aria-label={ __(
-								'Value (any case)',
-								'campaign-bandit'
-							) }
-							placeholder="google"
-							value={ rule.value || '' }
-							onChange={ ( e ) =>
-								onChange( { ...rule, value: e.target.value } )
-							}
-						/>
-					) }
-					<HelpTip
-						text={ __(
-							'Parameter names are case-sensitive (UTM names are usually lowercase). Values match in any case.',
-							'campaign-bandit'
-						) }
-					/>
-				</div>
-			) }
+			{ AddedValue && <AddedValue rule={ rule } onChange={ onChange } /> }
 			{ rule.type === 'page' && (
 				<PageValue rule={ rule } onChange={ onChange } />
 			) }
@@ -555,32 +551,42 @@ export function RuleRow( { rule, onChange, allowSaved = true } ) {
 					) ) }
 				</div>
 			) }
-			{ rule.type === 'country' && (
-				<div className="cbandit-sentence">
-					<input
-						className="cbandit-inline-text"
-						aria-label={ __(
-							'Country codes, comma separated',
-							'campaign-bandit'
-						) }
-						placeholder="US, CA"
-						value={ list.join( ', ' ) }
-						onChange={ ( e ) =>
-							onChange( {
-								...rule,
-								value: e.target.value
-									.split( ',' )
-									.map( ( c ) => c.trim().toUpperCase() )
-									.filter( Boolean ),
-							} )
-						}
-					/>
-					<HelpTip
-						text={ __(
-							'Two-letter codes. Visitors whose country can’t be found never match “is”, and always match “is not”.',
-							'campaign-bandit'
-						) }
-					/>
+			{ rule.type === 'visitor' && (
+				<div className="cbandit-roles">
+					<div className="cbandit-roles__lead">
+						<span>{ __( 'as', 'campaign-bandit' ) }</span>
+						<HelpTip
+							text={
+								rule.op === 'is_not'
+									? __(
+											'No roles chosen: shows to signed-out visitors only. Choosing roles widens it — the campaign then also shows to signed-in visitors who do not hold them.',
+											'campaign-bandit'
+										)
+									: __(
+											'No roles chosen: any signed-in visitor. Roles are matched by their key, so a role chosen here must exist on the site the campaign runs on.',
+											'campaign-bandit'
+										)
+							}
+						/>
+					</div>
+					{ ( site?.roles || config.roles || [] ).map( ( role ) => (
+						<CheckboxControl
+							key={ role.value }
+							label={ role.label }
+							checked={ list.includes( role.value ) }
+							onChange={ ( on ) =>
+								onChange( {
+									...rule,
+									value: on
+										? [ ...list, role.value ]
+										: list.filter(
+												( r ) => r !== role.value
+											),
+								} )
+							}
+							__nextHasNoMarginBottom
+						/>
+					) ) }
 				</div>
 			) }
 			{ config.hub && dependsOnSite( rule ) && (
@@ -645,7 +651,7 @@ function RuleLabel( { first, logic, onRemove } ) {
 /**
  * Display condition rules (BR-06), laid out like Block Visibility's rule sets: an
  * OR of ANDs. Each set lists rules that must all apply ("Show the campaign if",
- * "And if"); one set applying is enough; "Hide when rules apply" inverts the whole.
+ * "And if"); one set applying is enough; a condition can also be inverted as a whole.
  *
  * @param {Object}                      props              Props.
  * @param {Object}                      props.condition    Condition (BR-06).
@@ -659,15 +665,31 @@ export function ConditionBuilder( { condition, onChange, allowSaved = true } ) {
 		groups: [],
 		...( condition || {} ),
 	};
-	const logicLocked = isLocked( 'condition_logic' );
-	// New conditions are always saved as an OR of ANDs (BR-06).
-	const setGroups = ( groups ) =>
-		onChange( {
-			...c,
-			// A stored "all" between sets is kept; anything simpler becomes "any".
-			logic: c.groups.length > 1 ? c.logic : 'any',
-			groups,
-		} );
+	// Where the add-on puts what it adds to a condition (decision 0055). Each filter is
+	// handed the condition and its change callback and answers with what to draw; with
+	// nothing installed beside this plugin, nothing is drawn.
+	const added = [
+		applyFilters(
+			'campaignbandit.editor.conditionActions',
+			null,
+			c,
+			onChange
+		),
+		allowSaved &&
+			applyFilters(
+				'campaignbandit.editor.saveAsSavedCondition',
+				null,
+				c,
+				onChange
+			),
+	].filter( Boolean );
+	const options = applyFilters(
+		'campaignbandit.editor.conditionOptions',
+		null,
+		c,
+		onChange
+	);
+	const setGroups = ( groups ) => onChange( withGroups( c, groups ) );
 	const setGroup = ( index, patch ) =>
 		setGroups(
 			c.groups.map( ( g, i ) => ( i === index ? { ...g, ...patch } : g ) )
@@ -802,42 +824,26 @@ export function ConditionBuilder( { condition, onChange, allowSaved = true } ) {
 					</fieldset>
 				</div>
 			) ) }
-			<div className="cbandit-actions">
-				<Button
-					variant="link"
-					disabled={ logicLocked }
-					onClick={ () =>
-						setGroups( [
-							...c.groups,
-							{ logic: 'all', rules: [ newRule( '' ) ] },
-						] )
-					}
-				>
-					{ pro(
-						__( 'Add rule set', 'campaign-bandit' ),
-						'condition_logic'
-					) }
-				</Button>
-				<HelpTip
-					text={ __(
-						'All rules in a set must apply. Add another set for an alternative: the campaign shows when any one set applies.',
+			{ added.length > 0 && (
+				<div className="cbandit-actions">
+					{ added.map( ( item, i ) => (
+						<Fragment key={ i }>{ item }</Fragment>
+					) ) }
+				</div>
+			) }
+			{ options }
+			{ /* A condition this editor did not write can be inverted: a hub publishes
+			     one, and so does a site whose add-on has since gone. Opening it as if it
+			     showed where the rules match would be a lie, so say what it does. This
+			     is a statement about the campaign, not a control. */ }
+			{ ! options && c.invert && (
+				<p className="cbandit-note">
+					{ __(
+						'This campaign is hidden where these rules match, and shown everywhere else.',
 						'campaign-bandit'
 					) }
-				/>
-				{ allowSaved && (
-					<SaveAsSaved condition={ c } onChange={ onChange } />
-				) }
-			</div>
-			<ToggleControl
-				label={ pro(
-					__( 'Hide when rules apply', 'campaign-bandit' ),
-					'condition_logic'
-				) }
-				disabled={ logicLocked }
-				checked={ Boolean( c.invert ) }
-				onChange={ ( invert ) => onChange( { ...c, invert } ) }
-				__nextHasNoMarginBottom
-			/>
+				</p>
+			) }
 		</>
 	);
 }

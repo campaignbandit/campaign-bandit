@@ -62,26 +62,52 @@ final class Plugin {
 	private static ?PackageWriter $package_writer = null;
 
 	/**
+	 * Whether boot() got as far as registering the plugin.
+	 *
+	 * @var bool
+	 */
+	private static bool $booted = false;
+
+	/**
+	 * Whether the plugin is running. False while its tables are missing, so anything
+	 * that builds on it can stand down too.
+	 */
+	public static function booted(): bool {
+		return self::$booted;
+	}
+
+	/**
 	 * Start the plugin. Runs on plugins_loaded.
 	 */
 	public static function boot(): void {
-		if ( Migrator::maybe_upgrade( new Schema() ) ) {
+		$schema = new Schema();
+		if ( Migrator::maybe_upgrade( $schema ) ) {
 			Roles::install();
 		}
+		// Without its tables nothing below can work, and every query would be an error
+		// on somebody's page. Say what is wrong and stop; Migrator tries again.
+		if ( ! Migrator::installed( $schema ) ) {
+			Lifecycle\SchemaNotice::register( $schema );
+			return;
+		}
+		self::$booted = true;
 
 		Roles::register();
 		CampaignPostType::register();
 		PackageWriter::register();
+		Lifecycle\Upgrader::register();
 		RestController::register();
 		Frontend::register();
 		Editor::register();
 		FormBlocks::register();
+		\CampaignBandit\Blocks\Countdown::register();
 		StarterPatterns::register();
 		DashboardScreen::register();
 		LeadsScreen::register();
+		Admin\AuditLogScreen::register();
 		SettingsScreen::register();
-		// Settings › Visitors (S8): what a new campaign starts with.
-		Settings\VisitorSettings::register();
+		Admin\BuildStamp::register( CAMPAIGNBANDIT_FILE );
+		Admin\AdminStyle::register();
 		Admin\ConnectionSection::register();
 		Admin\CampaignScreen::register();
 		Admin\CampaignListColumns::register();
@@ -92,12 +118,9 @@ final class Plugin {
 		Preview\PreviewService::register();
 		// The country database, downloaded only when an admin asks for it (BR-04).
 		Geo\CountryDatabase::register();
+		// What this site is told about its visitors, learned from their own requests.
+		Geo\GeoCapability::register();
 		Explain\PageExplainer::register();
-		Admin\ExplainPanel::register();
-		// The targeting library (BR-07, FR-36, decision 0024).
-		Conditions\SavedConditionStore::register();
-		Conditions\ConditionsRest::register();
-		Admin\ConditionsScreen::register();
 		Connect\LeadForwarder::register();
 		Connect\NonceStore::register();
 		RetentionJob::register();

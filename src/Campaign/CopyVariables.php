@@ -4,8 +4,9 @@
  * written `{{city}}`, with a default on the campaign and a value per site.
  *
  * WordPress-free, so the rules are unit-tested. Values reach `render()` already
- * escaped: substitution happens after the content has been through `wp_kses`, so a
- * value must never be able to introduce markup.
+ * escaped as text, and the content policy runs over the result
+ * (`PackageWriter::filtered()`): a value can never introduce markup, and a value in an
+ * address is checked like any other address.
  *
  * @package CampaignBandit
  */

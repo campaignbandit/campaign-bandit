@@ -12,6 +12,7 @@ namespace CampaignBandit\Package;
 
 use CampaignBandit\Campaign\CampaignSettings;
 use CampaignBandit\Campaign\CampaignStyles;
+use CampaignBandit\Campaign\VisitLimit;
 use CampaignBandit\Publishing\Deployment;
 use CampaignBandit\Publishing\Version;
 use DateTimeImmutable;
@@ -28,12 +29,14 @@ final class ManifestBuilder {
 	/**
 	 * Create the builder.
 	 *
-	 * @param DateTimeZone $site_timezone  Site timezone, for schedules (FR-30).
+	 * @param DateTimeZone $site_timezone   Site timezone, for schedules (FR-30).
 	 * @param string[]     $default_exclude Site default exclusions (BR-01).
+	 * @param VisitLimit   $visit_limit     Visit-wide limit on interruptive campaigns (BR-77).
 	 */
 	public function __construct(
 		private readonly DateTimeZone $site_timezone,
 		private readonly array $default_exclude,
+		private readonly VisitLimit $visit_limit,
 	) {}
 
 	/**
@@ -61,6 +64,8 @@ final class ManifestBuilder {
 				// when the site has one, and the current offset as a fallback.
 				'timezone'       => $this->site_timezone->getName(),
 				'utcOffset'      => intdiv( $this->site_timezone->getOffset( new DateTimeImmutable( '@' . intdiv( $now_ms, 1000 ) ) ), 60 ),
+				// The visit-wide limit (BR-77), or null when the site has none.
+				'visitLimit'     => $this->visit_limit->for_package(),
 			),
 			'deployments' => $deployments,
 		);

@@ -18,7 +18,6 @@ use CampaignBandit\Campaign\CampaignSettings;
 use CampaignBandit\Connect\Connection;
 use CampaignBandit\Connect\Connector;
 use CampaignBandit\Connect\KeyPair;
-use CampaignBandit\Licensing\Plan;
 use CampaignBandit\Plugin;
 use CampaignBandit\Package\ManifestBuilder;
 use CampaignBandit\Package\PackageWriter;
@@ -26,7 +25,6 @@ use CampaignBandit\Publishing\Deployment;
 use CampaignBandit\Publishing\Version;
 use CampaignBandit\Publishing\VersionRepository;
 use CampaignBandit\Rest\RestController;
-use CampaignBandit\Security\Capabilities;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -43,7 +41,8 @@ final class PreviewService {
 	public const TTL = HOUR_IN_SECONDS;
 
 	/** Transient prefix for this site's own links. */
-	private const STORE = 'campaignbandit_preview_';
+	/** Transient prefix for this site's own links. Public: the add-on creates them. */
+	public const STORE = 'campaignbandit_preview_';
 
 	/**
 	 * Hook into WordPress.
@@ -75,34 +74,6 @@ final class PreviewService {
 	 * Register the REST routes.
 	 */
 	public static function routes(): void {
-		$uid = '(?P<uid>[0-9A-HJKMNP-TV-Z]{26})';
-		$can = static fn (): bool => current_user_can( Capabilities::EDIT_CAMPAIGNS );
-
-		register_rest_route(
-			RestController::NAMESPACE,
-			'/campaigns/' . $uid . '/preview-sites',
-			array(
-				'methods'             => 'GET',
-				'callback'            => array( self::class, 'sites' ),
-				'permission_callback' => $can,
-			)
-		);
-		register_rest_route(
-			RestController::NAMESPACE,
-			'/campaigns/' . $uid . '/preview',
-			array(
-				'methods'             => 'POST',
-				'callback'            => array( self::class, 'create' ),
-				'permission_callback' => $can,
-				'args'                => array(
-					'site' => array(
-						'type'    => 'integer',
-						'default' => 0,
-						'minimum' => 0,
-					),
-				),
-			)
-		);
 		// Public: the token is the permission. Answers only for a valid, unexpired one.
 		register_rest_route(
 			RestController::NAMESPACE,
@@ -121,77 +92,7 @@ final class PreviewService {
 		);
 	}
 
-	/**
-	 * GET the sites a campaign can be previewed on: this site, and on a hub the
-	 * campaign's client sites. Pro and above (FR-28).
-	 *
-	 * @param WP_REST_Request $request Request.
-	 */
-	public static function sites( WP_REST_Request $request ): WP_REST_Response {
-		$uid = (string) $request['uid'];
-		if ( ! Plan::current()->includes( Plan::Pro ) ) {
-			return new WP_REST_Response( array( 'sites' => array() ) );
-		}
-		$sites = array(
-			array(
-				'id'    => 0,
-				'label' => __( 'This site', 'campaign-bandit' ),
-			),
-		);
-		/**
-		 * Filters the sites a campaign can be previewed on. The hub adds the campaign's
-		 * client sites.
-		 *
-		 * @param array<int, array{id: int, label: string}> $sites Sites.
-		 * @param string                                    $uid   Campaign ULID.
-		 */
-		$sites = (array) apply_filters( 'campaignbandit_preview_sites', $sites, $uid );
-		return new WP_REST_Response( array( 'sites' => array_values( $sites ) ) );
-	}
 
-	/**
-	 * POST: a preview link for a campaign's saved draft on a site.
-	 *
-	 * @param WP_REST_Request $request Request.
-	 * @return WP_REST_Response|WP_Error
-	 */
-	public static function create( WP_REST_Request $request ) {
-		$uid = (string) $request['uid'];
-		if ( ! Plan::current()->includes( Plan::Pro ) ) {
-			return new WP_Error( 'campaignbandit_locked', __( 'Preview live comes with Pro.', 'campaign-bandit' ), array( 'status' => 403 ) );
-		}
-		if ( null === Plugin::campaigns()->get( $uid ) ) {
-			return new WP_Error( 'campaignbandit_not_found', __( 'No campaign has that ID.', 'campaign-bandit' ), array( 'status' => 404 ) );
-		}
-		$site = (int) $request['site'];
-		if ( 0 === $site ) {
-			$token = self::new_token( 'l' );
-			set_transient( self::STORE . $token, array( 'campaign' => $uid ), self::TTL );
-			$url = add_query_arg( self::PARAM, $token, home_url( '/' ) );
-		} else {
-			/**
-			 * Filters the preview link for a site other than this one. The hub makes it.
-			 *
-			 * @param string|WP_Error|null $url  Link, an error, or null when there is none.
-			 * @param string               $uid  Campaign ULID.
-			 * @param int                  $site Site.
-			 */
-			$url = apply_filters( 'campaignbandit_preview_url', null, $uid, $site );
-			if ( $url instanceof WP_Error ) {
-				return $url;
-			}
-			if ( ! is_string( $url ) || '' === $url ) {
-				return new WP_Error( 'campaignbandit_preview_site', __( 'That site can’t show a preview of this campaign.', 'campaign-bandit' ), array( 'status' => 400 ) );
-			}
-		}
-		return new WP_REST_Response(
-			array(
-				'url'     => $url,
-				'expires' => time() + self::TTL,
-			),
-			201
-		);
-	}
 
 	/**
 	 * GET /preview: what the runtime shows for a token. Never cached.

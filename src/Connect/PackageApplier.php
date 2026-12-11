@@ -12,6 +12,7 @@
 namespace CampaignBandit\Connect;
 
 use CampaignBandit\Campaign\CampaignSettings;
+use CampaignBandit\Campaign\VisitLimit;
 use CampaignBandit\Publishing\Deployment;
 use CampaignBandit\Publishing\DeploymentRepository;
 use CampaignBandit\Publishing\PublishingService;
@@ -69,6 +70,13 @@ final class PackageApplier {
 		$logo   = WhiteLabel::logo_item( $label );
 		$copied = null === $logo ? array( 'map' => array() ) : MediaCopier::copy( array( $logo ), $uploads );
 		WhiteLabel::apply( $label, (string) ( $copied['map'][ $logo['url'] ?? '' ] ?? '' ) );
+
+		// The visit-wide limit this hub sets for this site (BR-77). Kept with the
+		// connection, like the white label, so disconnecting takes it with it rather
+		// than leaving a site capped by a hub it no longer answers to. Null clears it,
+		// so turning the limit off on the hub reaches every site.
+		$limit = VisitLimit::from( $payload['visit_limit'] ?? null );
+		Connection::update( array( 'visit_limit' => $limit->applies() ? $limit->to_array() : null ) );
 		$failed = 0;
 		foreach ( $campaigns as $uid => $campaign ) {
 			// Images first: a version switches only once all its images are here (decision 0002).

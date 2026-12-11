@@ -2,19 +2,20 @@
 /**
  * Campaign settings on Campaign detail (S12, the spec's Setup card): triggers, display
  * conditions, date and time, frequency and destinations as plain sentences. Changes are
- * made in the editor (the Edit campaign button); rows the plan doesn't include show the
- * plan that unlocks them (FR-25). The sentences follow the
- * editor's summary (js/editor/summary.js).
+ * made in the editor (the Edit campaign button). The sentences follow the editor's
+ * summary (js/editor/summary.js).
  *
  * @package CampaignBandit
  */
 
 namespace CampaignBandit\Admin;
 
+use CampaignBandit\Campaign\Schedules;
+
+use CampaignBandit\Site\ModeStore;
+use CampaignBandit\Site\SiteMode;
 use CampaignBandit\Campaign\Campaign;
 use CampaignBandit\Campaign\CampaignSettings;
-use CampaignBandit\Editor\Editor;
-use CampaignBandit\Licensing\Plan;
 
 /**
  * Setup card.
@@ -28,30 +29,41 @@ final class SetupCard {
 	 * @param CampaignSettings $settings The draft's settings.
 	 */
 	public static function render( Campaign $campaign, CampaignSettings $settings ): void {
-		$s      = $settings->to_array();
-		$locked = Editor::locked_controls();
-		$rows   = array(
-			array( __( 'Triggers', 'campaign-bandit' ), self::triggers( $s ), '' ),
-			array( __( 'Display conditions', 'campaign-bandit' ), self::conditions( $s ), '' ),
-			array( __( 'Date & time', 'campaign-bandit' ), self::schedule( $s ), isset( $locked['schedule'] ) ? 'schedule' : '' ),
-			array( __( 'Frequency', 'campaign-bandit' ), self::frequency( $s ), isset( $locked['frequency'] ) ? 'frequency' : '' ),
-			array( __( 'Destinations', 'campaign-bandit' ), self::destinations( $s, isset( $locked['destinations'] ) ), isset( $locked['destinations'] ) ? 'destinations' : '' ),
+		$s = $settings->to_array();
+		// This card reports what the campaign is set to, and nothing else
+		// (decision 0037).
+		/**
+		 * Filters sentences under the Display conditions row. On a hub, the add-on names
+		 * the sites that run a site definition of a saved condition in place of its
+		 * shared rules (decision 0053).
+		 *
+		 * @param string[]             $notes     Sentences as HTML; links (a href) are kept, other markup is not.
+		 * @param string               $uid       Campaign ULID.
+		 * @param array<string, mixed> $condition The condition this card describes.
+		 */
+		$notes = (array) apply_filters( 'campaignbandit_condition_notes', array(), $campaign->uid, (array) ( $s['condition'] ?? array() ) );
+		$rows  = array(
+			array( __( 'Triggers', 'campaign-bandit' ), self::triggers( $s ), array() ),
+			array( __( 'Display conditions', 'campaign-bandit' ), self::conditions( $s ), $notes ),
+			array( __( 'Date & time', 'campaign-bandit' ), self::schedule( $s ), array() ),
+			array( __( 'Frequency', 'campaign-bandit' ), self::frequency( $s ), array() ),
+			array( __( 'Destinations', 'campaign-bandit' ), self::destinations( $s ), array() ),
 		);
 		?>
 		<aside class="cbandit-card cbandit-setup" aria-labelledby="cbandit-setup-title">
 			<h2 id="cbandit-setup-title"><?php esc_html_e( 'Campaign settings', 'campaign-bandit' ); ?></h2>
-			<?php foreach ( $rows as [ $title, $text, $lock ] ) : ?>
+			<?php foreach ( $rows as [ $title, $text, $more ] ) : ?>
 				<div class="cbandit-setup__row">
 					<div class="cbandit-setup__head">
 						<span class="cbandit-setup__title"><?php echo esc_html( $title ); ?></span>
-						<?php if ( '' !== $lock ) : ?>
-							<span class="cbandit-badge"><?php echo esc_html( strtoupper( (string) $locked[ $lock ] ) ); ?></span>
-						<?php endif; ?>
 					</div>
 					<p><?php echo esc_html( $text ); ?></p>
+					<?php foreach ( $more as $note ) : ?>
+						<p class="cbandit-muted"><?php echo wp_kses( (string) $note, array( 'a' => array( 'href' => true ) ) ); ?></p>
+					<?php endforeach; ?>
 				</div>
 			<?php endforeach; ?>
-			<?php if ( Plan::current()->is_hub_plan() ) : ?>
+			<?php if ( SiteMode::Hub === ModeStore::current() ) : ?>
 				<p class="cbandit-muted cbandit-setup__note"><?php esc_html_e( 'Each site can override trigger timing, page and URL rules, priority and destinations in its site settings.', 'campaign-bandit' ); ?></p>
 			<?php endif; ?>
 		</aside>
@@ -120,15 +132,79 @@ final class SetupCard {
 	 * @param array<string, mixed> $s Settings.
 	 */
 	public static function schedule( array $s ): string {
-		$count = count( (array) $s['rules']['schedules'] );
+		$schedules = (array) $s['rules']['schedules'];
+		$count     = count( $schedules );
 		if ( 0 === $count ) {
 			return __( 'Any time.', 'campaign-bandit' );
 		}
-		return $s['rules']['hide_during_schedules']
-			/* translators: %d: number of schedules. */
-			? sprintf( _n( 'Any time except during %d schedule.', 'Any time except during %d schedules.', $count, 'campaign-bandit' ), $count )
-			/* translators: %d: number of schedules. */
-			: sprintf( _n( 'During %d schedule.', 'During %d schedules.', $count, 'campaign-bandit' ), $count );
+		$hide   = (bool) $s['rules']['hide_during_schedules'];
+		$window = Schedules::window( $schedules );
+		$said   = 1 === $count
+			? self::span( $window['start'], $window['end'], $hide )
+			: (
+				$hide
+					/* translators: %d: number of schedules. */
+					? sprintf( _n( 'Any time except during %d schedule.', 'Any time except during %d schedules.', $count, 'campaign-bandit' ), $count )
+					/* translators: %d: number of schedules. */
+					: sprintf( _n( 'During %d schedule.', 'During %d schedules.', $count, 'campaign-bandit' ), $count )
+			);
+
+		// A window that has closed is the reason a live campaign shows to nobody, so it
+		// is said here rather than left to be worked out from the dates.
+		$state = Schedules::state( $schedules, $hide, wp_date( 'Y-m-d H:i' ) );
+		if ( Schedules::ENDED === $state ) {
+			/* translators: %s: when the campaign was scheduled for. */
+			return sprintf( __( '%s This has passed, so it shows to nobody.', 'campaign-bandit' ), $said );
+		}
+		if ( Schedules::WAITING === $state ) {
+			/* translators: %s: when the campaign is scheduled for. */
+			return sprintf( __( '%s Not started yet.', 'campaign-bandit' ), $said );
+		}
+		return $said;
+	}
+
+	/**
+	 * One schedule as a sentence: "From 20 Nov", "Until 1 Dec", or both.
+	 *
+	 * @param string|null $start Local "Y-m-d H:i", or null for "whenever it went live".
+	 * @param string|null $end   Local "Y-m-d H:i", or null for "forever".
+	 * @param bool        $hide  Whether the schedule is a blackout.
+	 */
+	private static function span( ?string $start, ?string $end, bool $hide ): string {
+		$when = static function ( ?string $local ): string {
+			if ( null === $local ) {
+				return '';
+			}
+			$at = \DateTimeImmutable::createFromFormat( 'Y-m-d H:i', $local, wp_timezone() );
+			return false === $at ? $local : wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $at->getTimestamp() );
+		};
+		$from = $when( $start );
+		$to   = $when( $end );
+
+		if ( '' !== $from && '' !== $to ) {
+			$said = $hide
+				/* translators: 1: a date and time, 2: a date and time. */
+				? sprintf( __( 'Any time except %1$s to %2$s.', 'campaign-bandit' ), $from, $to )
+				/* translators: 1: a date and time, 2: a date and time. */
+				: sprintf( __( '%1$s to %2$s.', 'campaign-bandit' ), $from, $to );
+			return $said;
+		}
+		if ( '' !== $to ) {
+			return $hide
+				/* translators: %s: a date and time. */
+				? sprintf( __( 'Any time except until %s.', 'campaign-bandit' ), $to )
+				/* translators: %s: a date and time. */
+				: sprintf( __( 'Until %s.', 'campaign-bandit' ), $to );
+		}
+		if ( '' !== $from ) {
+			return $hide
+				/* translators: %s: a date and time. */
+				? sprintf( __( 'Any time except from %s.', 'campaign-bandit' ), $from )
+				/* translators: %s: a date and time. */
+				: sprintf( __( 'From %s.', 'campaign-bandit' ), $from );
+		}
+		// A schedule with neither end limits only the days of the week.
+		return $hide ? __( 'Any time except on chosen days.', 'campaign-bandit' ) : __( 'On chosen days.', 'campaign-bandit' );
 	}
 
 	/**
@@ -154,13 +230,9 @@ final class SetupCard {
 	/**
 	 * Where leads go.
 	 *
-	 * @param array<string, mixed> $s      Settings.
-	 * @param bool                 $locked Destinations aren't in this plan.
+	 * @param array<string, mixed> $s Settings.
 	 */
-	public static function destinations( array $s, bool $locked ): string {
-		if ( $locked ) {
-			return __( 'Stored on this site only. Pro also sends leads to webhooks.', 'campaign-bandit' );
-		}
+	public static function destinations( array $s ): string {
 		/**
 		 * Filters the destination names for a campaign's destinations (the add-on knows them).
 		 *
@@ -169,7 +241,7 @@ final class SetupCard {
 		 */
 		$names = (array) apply_filters( 'campaignbandit_destination_names', array(), (array) $s['destinations'] );
 		return array() === $names
-			? __( 'Stored on this site only: no destinations chosen.', 'campaign-bandit' )
+			? __( 'Stored on this site.', 'campaign-bandit' )
 			/* translators: %s: destination names. */
 			: sprintf( __( 'Stored on this site, then sent to %s.', 'campaign-bandit' ), implode( ', ', $names ) );
 	}

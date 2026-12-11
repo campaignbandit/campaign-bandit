@@ -39,7 +39,7 @@ final class PrePublishChecks {
 		}
 
 		if ( ! $settings->has_trigger() ) {
-			$results[] = self::result( 'no_trigger', self::ERROR, 'Choose a trigger, such as on click, after a delay or on scroll.' );
+			$results[] = self::result( 'no_trigger', self::ERROR, 'Choose a trigger, such as on click or after a delay.' );
 		}
 
 		$unsupported = array_values(
@@ -87,6 +87,18 @@ final class PrePublishChecks {
 		if ( array() !== $undefined ) {
 			$names     = implode( ', ', array_map( static fn ( string $n ): string => '{{' . $n . '}}', array_slice( $undefined, 0, 5 ) ) );
 			$results[] = self::result( 'undefined_variables', self::WARNING, sprintf( 'The text uses %s, which this campaign doesn’t define. Visitors will see it as written.', $names ), array( $names ) );
+		}
+
+		// The campaign's own CSS (decision 0047). Over the limit it is dropped whole
+		// rather than cut, so the only thing worse than saying nothing would be
+		// publishing a campaign whose layout quietly went missing.
+		if ( CampaignCss::too_long( $settings->get( 'css' ) ) ) {
+			$results[] = self::result(
+				'css_too_long',
+				self::WARNING,
+				sprintf( 'This campaign’s CSS is over %d KB and won’t be included. Shorten it, or move what you can into the blocks.', (int) ( CampaignCss::MAX_LENGTH / 1024 ) ),
+				array( (int) ( CampaignCss::MAX_LENGTH / 1024 ) )
+			);
 		}
 
 		// Image weight (BR-25): the heaviest few, then the total.

@@ -1,0 +1,3806 @@
+# Copyright (C) 2026 Campaign Bandit
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Campaign Bandit 1.0.1\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/campaign-bandit\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-11T19:39:20+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: campaign-bandit\n"
+
+#. Plugin Name of the plugin
+#. Author of the plugin
+#: campaign-bandit.php
+#: src/Admin/CampaignScreen.php:836
+#: src/Campaign/CampaignPostType.php:116
+#: src/Privacy/LeadPrivacy.php:194
+msgid "Campaign Bandit"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: campaign-bandit.php
+msgid "https://github.com/campaignbandit/campaign-bandit"
+msgstr ""
+
+#. Description of the plugin
+#: campaign-bandit.php
+msgid "Conversion campaigns (popups and inline forms) built in the block editor, with leads stored in WordPress."
+msgstr ""
+
+#. Author URI of the plugin
+#: campaign-bandit.php
+msgid "https://campaignbandit.com/"
+msgstr ""
+
+#: src/Admin/AuditLogScreen.php:39
+#: src/Admin/AuditLogScreen.php:40
+#: src/Admin/AuditLogScreen.php:81
+#: src/Admin/SettingsScreen.php:540
+msgid "Audit log"
+msgstr ""
+
+#: src/Admin/AuditLogScreen.php:77
+msgid "You are not allowed to view the audit log."
+msgstr ""
+
+#: src/Admin/AuditLogView.php:41
+#: src/Admin/CampaignScreen.php:163
+#: src/Campaign/CampaignPostType.php:108
+#: src/Campaign/CampaignPostType.php:117
+msgid "Campaigns"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:42
+msgid "Sites"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:43
+msgid "Pairing keys"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:44
+#: src/Admin/SetupCard.php:50
+msgid "Destinations"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:45
+#: src/Admin/CampaignResults.php:218
+#: src/Admin/CampaignResults.php:339
+#: src/Admin/LeadsScreen.php:98
+#: src/Admin/LeadsScreen.php:99
+#: src/Admin/LeadsScreen.php:345
+msgid "Leads"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:46
+#: src/Admin/SettingsScreen.php:65
+#: src/Admin/SettingsScreen.php:66
+#: src/Admin/SettingsScreen.php:537
+msgid "Settings"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:47
+msgid "Hub connection"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:65
+#: src/Admin/CampaignResults.php:169
+#: src/Admin/DashboardScreen.php:86
+msgid "Last 7 days"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:66
+#: src/Admin/CampaignResults.php:170
+msgid "Last 30 days"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:67
+msgid "Last 365 days"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:70
+msgid "Who did what, and when. Events are kept for 365 days."
+msgstr ""
+
+#: src/Admin/AuditLogView.php:75
+msgid "Area"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:77
+msgid "Everything"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:82
+#: src/Admin/SettingsScreen.php:684
+#: src/Admin/SettingsScreen.php:721
+msgid "Person"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:84
+msgid "Everyone"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:89
+msgid "Period"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:95
+#: src/Admin/LeadsListTable.php:176
+#: src/Admin/LeadsScreen.php:197
+msgid "Filter"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:99
+msgid "Nothing recorded for this filter."
+msgstr ""
+
+#: src/Admin/AuditLogView.php:107
+msgid "When"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:108
+msgid "What"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:109
+msgid "How"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:175
+msgid "A campaign that no longer exists"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:179
+#: src/Admin/CampaignScreen.php:166
+#: src/Admin/ConnectionSection.php:158
+#: js/blocks/inline/index.js:46
+msgid "(no name)"
+msgstr ""
+
+#. translators: %s: lead ID.
+#: src/Admin/AuditLogView.php:185
+#, php-format
+msgid "Lead %s"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:204
+msgid "REST API"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:205
+msgid "via MCP"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:206
+msgid "Automatic"
+msgstr ""
+
+#: src/Admin/AuditLogView.php:207
+msgid "Admin screen"
+msgstr ""
+
+#. translators: %s: a build identifier, such as a short commit hash and a date.
+#: src/Admin/BuildStamp.php:52
+#, php-format
+msgid "Build %s"
+msgstr ""
+
+#. translators: %s: the agency's name.
+#: src/Admin/CampaignListColumns.php:107
+#, php-format
+msgid "managed by %s"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:108
+msgid "managed on the hub"
+msgstr ""
+
+#. translators: 1: number of campaigns, 2: "managed on the hub" or "managed by <agency>".
+#: src/Admin/CampaignListColumns.php:114
+#, php-format
+msgid "%1$d campaign is %2$s. It runs on this site but is not listed here, because it is edited there."
+msgid_plural "%1$d campaigns are %2$s. They run on this site but are not listed here, because they are edited there."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/CampaignListColumns.php:120
+msgid "See them in Settings"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:139
+#: src/Admin/DashboardScreen.php:215
+#: js/editor/index.js:685
+#: js/editor/index.js:692
+msgid "Format"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:140
+#: src/Admin/CampaignResults.php:463
+#: src/Admin/CampaignScreen.php:570
+#: src/Admin/DashboardScreen.php:216
+msgid "Version"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:141
+#: src/Admin/CampaignResults.php:464
+#: src/Admin/CampaignScreen.php:572
+#: src/Admin/ConnectionSection.php:116
+#: src/Admin/DashboardScreen.php:222
+#: src/Admin/LeadsListTable.php:84
+msgid "Status"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:142
+msgid "Views (7 days)"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:143
+msgid "Leads (7 days)"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:144
+msgid "Last edited"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:174
+#: src/Admin/DashboardScreen.php:255
+msgid "· draft changes"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:180
+#: src/Admin/StatusChip.php:77
+#: src/Campaign/CampaignPostType.php:92
+msgctxt "campaign status"
+msgid "Archived"
+msgstr ""
+
+#. translators: %s: time span, such as "2 hours".
+#. translators: %s: time span, such as "2 minutes".
+#: src/Admin/CampaignListColumns.php:197
+#: src/Admin/ConnectionSection.php:134
+#, php-format
+msgid "%s ago"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:216
+#: src/Admin/DashboardScreen.php:230
+msgid "(no title)"
+msgstr ""
+
+#. translators: %d: number of sites.
+#: src/Admin/CampaignListColumns.php:240
+#: src/Admin/CampaignScreen.php:620
+#: src/Admin/ConnectionSection.php:163
+#: src/Admin/StatusChip.php:55
+msgid "Live"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:241
+#: src/Admin/StatusChip.php:65
+msgid "Ended"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:242
+#: src/Admin/StatusChip.php:68
+msgid "Not started"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:243
+#: src/Admin/ConnectionSection.php:163
+#: src/Admin/StatusChip.php:71
+msgid "Paused"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:243
+#: src/Admin/StatusChip.php:71
+msgid "Switched off"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:244
+#: src/Admin/StatusChip.php:74
+msgid "Publish scheduled"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:245
+#: src/Admin/StatusChip.php:80
+msgid "Not published"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:263
+msgid "Filter by status"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:265
+msgid "All statuses"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:270
+msgid "Filter by format"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:272
+msgid "All formats"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:358
+#: src/Admin/CampaignScreen.php:302
+#: src/Admin/DashboardScreen.php:205
+#: js/editor/index.js:670
+#: js/editor/summary.js:8
+msgid "Modal"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:359
+#: src/Admin/CampaignScreen.php:305
+#: src/Admin/DashboardScreen.php:206
+#: js/editor/index.js:671
+#: js/editor/summary.js:11
+msgid "Inline"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:360
+#: src/Admin/CampaignScreen.php:303
+#: src/Admin/DashboardScreen.php:207
+#: js/editor/summary.js:9
+msgid "Slide-in"
+msgstr ""
+
+#: src/Admin/CampaignListColumns.php:361
+#: src/Admin/CampaignScreen.php:304
+#: src/Admin/DashboardScreen.php:208
+#: js/editor/summary.js:10
+msgid "Sticky bar"
+msgstr ""
+
+#. translators: %d: number of days.
+#: src/Admin/CampaignResults.php:163
+#, php-format
+msgid "on previous %d day"
+msgid_plural "on previous %d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/CampaignResults.php:173
+msgid "This version"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:179
+msgid "Date range"
+msgstr ""
+
+#. translators: 1: first day, 2: last day, 3: "this site" or "all sites".
+#: src/Admin/CampaignResults.php:202
+#, php-format
+msgid "%1$s – %2$s · %3$s"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:205
+msgid "all sites"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:205
+msgid "this site"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:215
+#: src/Admin/CampaignResults.php:336
+#: src/Admin/CampaignScreen.php:574
+msgid "Views"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:216
+#: src/Admin/CampaignResults.php:337
+#: src/Admin/CampaignScreen.php:575
+msgid "Conversions"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:217
+#: src/Admin/CampaignResults.php:338
+#: src/Admin/DashboardScreen.php:221
+msgid "Conversion rate"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:237
+msgid "No views in this range yet. If it just went live, give it a little time; otherwise check where it is set to show."
+msgstr ""
+
+#. translators: %s: number of leads.
+#: src/Admin/CampaignResults.php:273
+#, php-format
+msgid "%s delivered"
+msgstr ""
+
+#. translators: %s: number of leads.
+#: src/Admin/CampaignResults.php:275
+#, php-format
+msgid "%s retrying"
+msgstr ""
+
+#. translators: %s: number of leads.
+#: src/Admin/CampaignResults.php:277
+#, php-format
+msgid "%s failed"
+msgstr ""
+
+#. translators: %s: number of leads.
+#: src/Admin/CampaignResults.php:279
+#, php-format
+msgid "%s stored only"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:304
+msgid "Stored on this site"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:307
+msgid "No views yet"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:310
+msgid "Conversions ÷ views"
+msgstr ""
+
+#. translators: 1: change in percentage points such as "+0.1", 2: "on previous 7 days".
+#: src/Admin/CampaignResults.php:316
+#, php-format
+msgid "%1$s pts %2$s"
+msgstr ""
+
+#. translators: 1: change in percent such as "+9%", 2: "on previous 7 days".
+#: src/Admin/CampaignResults.php:318
+#, php-format
+msgid "%1$s %2$s"
+msgstr ""
+
+#. translators: %s: measure such as "Views".
+#: src/Admin/CampaignResults.php:392
+#, php-format
+msgid "%s per day"
+msgstr ""
+
+#. translators: %s: measure.
+#: src/Admin/CampaignResults.php:397
+#, php-format
+msgid "%s per day. The same numbers are in the table below."
+msgstr ""
+
+#: src/Admin/CampaignResults.php:399
+msgid "Fewer than 5 conversions a day on average: daily rates swing a lot with numbers this small."
+msgstr ""
+
+#: src/Admin/CampaignResults.php:407
+msgid "Show as table"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:409
+msgid "Day"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:426
+msgid "All sites together. Client sites report their figures when they sync, every 5 minutes; per-site figures are in the Sites tab."
+msgstr ""
+
+#: src/Admin/CampaignResults.php:441
+msgid "You are not allowed to see leads."
+msgstr ""
+
+#: src/Admin/CampaignResults.php:449
+msgid "No leads in this range yet."
+msgstr ""
+
+#: src/Admin/CampaignResults.php:458
+#: src/Admin/LeadsListTable.php:81
+#: src/Admin/LeadsScreen.php:530
+#: src/Privacy/LeadPrivacy.php:85
+msgid "Received"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:459
+#: src/Admin/LeadsListTable.php:82
+msgid "Lead"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:461
+msgid "Site"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:473
+msgid "This site"
+msgstr ""
+
+#: src/Admin/CampaignResults.php:481
+msgid "Open in Leads"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:66
+#: src/Admin/CampaignScreen.php:77
+#: src/Admin/CampaignScreen.php:139
+#: src/Admin/DashboardScreen.php:214
+#: src/Admin/LeadsListTable.php:83
+#: src/Admin/LeadsScreen.php:441
+#: src/Admin/LeadsScreen.php:532
+#: src/Campaign/CampaignPostType.php:109
+#: src/Privacy/LeadPrivacy.php:89
+#: js/blocks/inline/index.js:82
+#: js/editor/index.js:677
+msgid "Campaign"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:124
+msgid "Details"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:139
+#: src/Campaign/CampaignActions.php:195
+#: src/Campaign/CampaignService.php:166
+#: src/Campaign/CampaignService.php:253
+#: src/Publishing/PublishingService.php:116
+#: src/Publishing/PublishingService.php:373
+#: src/Rest/RestController.php:189
+#: src/Rest/RestController.php:238
+msgid "No campaign has that ID."
+msgstr ""
+
+#. translators: %d: version number.
+#: src/Admin/CampaignScreen.php:174
+#, php-format
+msgid "Draft v%d · not published"
+msgstr ""
+
+#. translators: %d: version number.
+#: src/Admin/CampaignScreen.php:177
+#, php-format
+msgid "Draft v%d not published"
+msgstr ""
+
+#. translators: 1: time span such as "2 hours", 2: name.
+#: src/Admin/CampaignScreen.php:180
+#, php-format
+msgid "Edited %1$s ago"
+msgstr ""
+
+#. translators: %d: version number.
+#: src/Admin/CampaignScreen.php:197
+#, php-format
+msgid "Publish v%d"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:200
+#: src/Campaign/CampaignPostType.php:119
+msgid "Edit campaign"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:218
+msgid "Archived: this campaign is on no site and can’t be edited. Restore it from More to edit and publish it again."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:234
+msgid "Not published yet. Publish to start collecting views and leads. Results, sites and versions appear here once it’s live."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:247
+msgid "Campaign sections"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:307
+msgid "Goal: Button clicked"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:307
+msgid "Goal: Form submitted"
+msgstr ""
+
+#. translators: %s: offer, such as "Free quote".
+#: src/Admin/CampaignScreen.php:311
+#, php-format
+msgid "Offer: %s"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:326
+#: js/editor/index.js:515
+msgid "Switch off"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:328
+#: js/editor/index.js:516
+msgid "Switch on"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:331
+msgid "Duplicate"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:335
+msgid "Archive"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:336
+msgid "Live somewhere: pause it first."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:336
+msgid "A publish is scheduled: cancel it first."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:337
+msgid "Archive this campaign? It leaves any site where it is paused, and can be restored later."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:340
+msgid "Restore"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:359
+msgid "More"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:379
+msgid "Go"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:401
+msgid "You are not allowed to change campaigns."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:410
+msgid "Copy created as a new draft. It has no versions and is on no site until you publish it."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:415
+msgid "Campaign archived."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:419
+msgid "Campaign restored as a draft. Publish it to put it back on sites."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:425
+msgid "Campaign switched off."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:425
+msgid "Campaign switched on."
+msgstr ""
+
+#. translators: %d: number of versions.
+#: src/Admin/CampaignScreen.php:484
+#, php-format
+msgid "Versions (%d)"
+msgstr ""
+
+#. translators: %d: number of leads in the chosen range.
+#: src/Admin/CampaignScreen.php:490
+#, php-format
+msgid "Leads (%d)"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:492
+msgid "Activity"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:514
+#: src/Admin/CampaignScreen.php:585
+#: src/Admin/CampaignScreen.php:696
+#: src/Admin/CampaignScreen.php:709
+#: js/editor/index.js:376
+msgid "Draft"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:571
+msgid "Published"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:573
+msgid "What changed"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:576
+msgid "Rate"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:577
+msgid "Actions"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:586
+#: js/editor/index.js:378
+msgid "Not published yet"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:591
+msgid "Open draft"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:593
+#: js/editor/index.js:419
+#: js/editor/index.js:484
+msgid "Publish"
+msgstr ""
+
+#. translators: %d: number of sites.
+#: src/Admin/CampaignScreen.php:619
+#: src/Admin/StatusChip.php:55
+#, php-format
+msgid "Live on %d site"
+msgid_plural "Live on %d sites"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/CampaignScreen.php:625
+msgid "Not live"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:648
+msgid "Compare with draft"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:651
+msgid "Roll back"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:672
+msgid "That version does not exist."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:684
+msgid "Versions"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:700
+msgid "Settings that differ"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:702
+msgid "None: only the content changed."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:707
+msgid "Setting"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:758
+msgid "Nothing recorded yet."
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:779
+msgid "Full history in the audit log"
+msgstr ""
+
+#. translators: %s: saved condition name.
+#: src/Admin/CampaignScreen.php:800
+#, php-format
+msgid "moved “%s” to another client"
+msgstr ""
+
+#. translators: %s: saved condition name.
+#: src/Admin/CampaignScreen.php:803
+#, php-format
+msgid "removed a site definition of “%s”"
+msgstr ""
+
+#. translators: 1: saved condition name, 2: list of sites.
+#: src/Admin/CampaignScreen.php:806
+#, php-format
+msgid "added a site definition of “%1$s” on %2$s"
+msgstr ""
+
+#. translators: 1: saved condition name, 2: list of sites.
+#: src/Admin/CampaignScreen.php:809
+#, php-format
+msgid "changed a site definition of “%1$s” on %2$s"
+msgstr ""
+
+#. translators: %s: list of sites.
+#: src/Admin/CampaignScreen.php:812
+#, php-format
+msgid "added %s"
+msgstr ""
+
+#. translators: %s: list of sites.
+#: src/Admin/CampaignScreen.php:817
+#, php-format
+msgid "moved here from another definition, never on the shared rules: %s"
+msgstr ""
+
+#. translators: %s: list of sites.
+#: src/Admin/CampaignScreen.php:821
+#, php-format
+msgid "back on the shared rules: %s"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:823
+msgid "from each site’s next sync"
+msgstr ""
+
+#. translators: %s: list of sites.
+#: src/Admin/CampaignScreen.php:839
+#, php-format
+msgid "on %s"
+msgstr ""
+
+#. translators: %s: version, such as v3.
+#: src/Admin/CampaignScreen.php:843
+#, php-format
+msgid "published %s"
+msgstr ""
+
+#. translators: %s: version, such as v3.
+#: src/Admin/CampaignScreen.php:845
+#, php-format
+msgid "rolled back to %s"
+msgstr ""
+
+#. translators: 1: version, 2: date and time.
+#: src/Admin/CampaignScreen.php:847
+#, php-format
+msgid "scheduled %1$s for %2$s"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:848
+msgid "cancelled the scheduled publish"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:849
+msgid "paused the campaign"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:850
+msgid "resumed the campaign"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:851
+msgid "deleted the campaign"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:852
+msgid "archived the campaign"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:853
+msgid "restored the campaign"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:854
+msgid "created the campaign as a copy"
+msgstr ""
+
+#. translators: %s: client name.
+#: src/Admin/CampaignScreen.php:855
+#, php-format
+msgid "moved the campaign to %s"
+msgstr ""
+
+#. translators: %s: client name.
+#: src/Admin/CampaignScreen.php:855
+msgid "moved the campaign to another client"
+msgstr ""
+
+#. translators: %s: client name.
+#: src/Admin/CampaignScreen.php:856
+msgid "created a pairing key"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:857
+msgid "connected a site"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:858
+msgid "disconnected a site"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:859
+msgid "a site disconnected itself"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:860
+msgid "noticed a site URL change"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:861
+msgid "confirmed a site move"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:862
+msgid "promoted a staging site to live"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:863
+msgid "moved a site to another client"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:864
+msgid "marked a copied site as staging"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:865
+msgid "paired a copied site as a new site"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:866
+msgid "stopped waiting for a copied site"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:867
+msgid "joined the hub as a site of its own"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:868
+msgid "changed where leads from a site's own campaigns go"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:869
+msgid "changed who gets a site's new-lead emails"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:870
+msgid "changed site settings"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:872
+msgid "added a destination"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:873
+msgid "changed a destination"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:874
+msgid "regenerated a destination's signing secret"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:875
+msgid "disabled a destination"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:876
+msgid "enabled a destination"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:877
+msgid "deleted a destination"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:878
+msgid "exported leads"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:879
+msgid "deleted a lead"
+msgstr ""
+
+#: src/Admin/CampaignScreen.php:880
+msgid "deleted leads past the retention period"
+msgstr ""
+
+#. translators: %s: number of days.
+#: src/Admin/CampaignScreen.php:881
+#, php-format
+msgid "set lead retention to %s days"
+msgstr ""
+
+#. translators: %s: number of days.
+#: src/Admin/CampaignScreen.php:881
+msgid "changed lead retention"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:40
+msgid "Connection"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:44
+msgid "This site is a hub. Connect client sites on the Sites screen."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:60
+msgid "Let an agency hub manage campaigns on this site. Its campaigns run alongside your own, and leads go to the hub too."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:67
+msgid "Pairing key"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:70
+msgid "Copy it from the hub’s Sites screen › Connect a site. Each key works once, for 24 hours."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:74
+msgid "Connect to hub"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:85
+msgid "The connection details can’t be read, for example after the site’s security keys changed. Disconnect, then pair again with a new key."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:93
+msgid "Managed by"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:93
+msgid "Hub"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:105
+msgid "Get support"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:105
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:119
+msgid "Site address changed"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:120
+msgid "Hub campaigns are paused and leads are held on this site until the agency confirms the move on the hub."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:122
+msgid "Connected as staging"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:122
+msgid "Connected"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:127
+msgid "Last sync"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:132
+msgid "Not yet"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:140
+msgid "Connector version"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:144
+msgid "Hub campaigns"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:148
+msgid "None yet. Campaigns the hub publishes to this site appear here."
+msgstr ""
+
+#. translators: 1: campaign name, 2: version number.
+#: src/Admin/ConnectionSection.php:157
+#, php-format
+msgid "%1$s · version %2$d"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:167
+msgid "Managed on the hub: they can’t be edited here. Your own campaigns keep running alongside them."
+msgstr ""
+
+#. translators: %s: error message.
+#: src/Admin/ConnectionSection.php:178
+#, php-format
+msgid "Last sync failed: %s The site keeps showing the campaigns it has."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:188
+msgid "Disconnect from the hub? Hub campaigns stop showing on this site. Your own campaigns keep running."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:194
+msgid "Disconnect"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:206
+#: src/Admin/SettingsScreen.php:473
+#: src/Admin/SettingsScreen.php:533
+msgid "You are not allowed to change Campaign Bandit settings."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:238
+msgid "Connected. The hub can now publish campaigns to this site."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:240
+msgid "Disconnected. This site is standalone again."
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:38
+#: src/Admin/DashboardScreen.php:39
+#: src/Admin/DashboardScreen.php:80
+msgid "Dashboard"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:58
+msgid "You are not allowed to view the Campaign Bandit dashboard."
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:81
+#: src/Campaign/CampaignPostType.php:118
+msgid "New campaign"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:88
+msgid "Live campaigns"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:89
+msgid "Views, last 7 days"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:90
+msgid "Conversions, last 7 days"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:92
+msgid "Leads, last 7 days"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:99
+msgid "Reached destination"
+msgstr ""
+
+#. translators: 1: leads sent to destinations, 2: retrying, 3: failed.
+#: src/Admin/DashboardScreen.php:104
+#, php-format
+msgid "of %1$s · %2$s retrying · %3$s failed"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:114
+msgid "Campaigns on this site"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:153
+msgid "Create a campaign"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:154
+msgid "Start blank or from a starter pattern."
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:159
+msgid "Publish it"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:160
+msgid "Choose a trigger, then press Publish in the campaign sidebar."
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:165
+msgid "See your first lead"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:166
+msgid "Leads arrive when a visitor submits a campaign form."
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:172
+msgid "Get started"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:183
+msgid "(done)"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:183
+msgid "(to do)"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:201
+msgid "Nothing is live yet. Published campaigns appear here with their views and leads."
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:217
+msgid "Views (7d)"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:219
+msgid "Leads (7d)"
+msgstr ""
+
+#. translators: %s: the agency's name.
+#: src/Admin/DashboardScreen.php:242
+#, php-format
+msgid "· managed by %s"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:243
+msgid "· managed on the hub"
+msgstr ""
+
+#: src/Admin/DashboardScreen.php:248
+#: src/Admin/LeadsListTable.php:266
+#: src/Admin/LeadsScreen.php:533
+#: src/Leads/LeadManager.php:150
+msgid "(deleted campaign)"
+msgstr ""
+
+#. translators: %s: conversion rate, such as 3.5.
+#: src/Admin/DashboardScreen.php:268
+#, php-format
+msgid "%s%%"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:96
+msgid "All"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:97
+#: src/Admin/LeadsScreen.php:287
+msgid "Delivered"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:98
+#: src/Admin/LeadsScreen.php:289
+msgid "Retrying"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:99
+#: src/Admin/LeadsScreen.php:290
+msgid "Failed"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:100
+#: src/Admin/LeadsScreen.php:315
+msgid "Stored only"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:101
+#: src/Admin/LeadsScreen.php:285
+msgid "Test (staging)"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:140
+msgid "Delete permanently"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:157
+msgid "Filter by site"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:159
+msgid "All sites"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:165
+msgid "Filter by campaign"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:167
+msgid "All campaigns"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:172
+msgid "From"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:174
+msgid "To"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:181
+msgid "Export CSV"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:193
+msgid "No leads match these filters."
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:196
+msgid "No leads yet. They appear here when a visitor submits a campaign form."
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:220
+msgid "Select lead"
+msgstr ""
+
+#: src/Admin/LeadsListTable.php:242
+msgid "(no name or email)"
+msgstr ""
+
+#. translators: %s: a client's name.
+#: src/Admin/LeadsScreen.php:70
+#, php-format
+msgid "Showing leads from the sites of %s."
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:76
+msgid "Open this client"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:78
+msgid "Show every client"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:117
+msgid "Leads per page"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:190
+msgid "Client"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:192
+msgid "All clients"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:288
+msgid "Sending"
+msgstr ""
+
+#. translators: %s: delivery status the site reported, such as "Delivered".
+#: src/Admin/LeadsScreen.php:295
+#, php-format
+msgid "Delivered by site · %s"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:322
+msgid "Emailed"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:323
+#: src/Admin/LeadsScreen.php:546
+msgid "Email failed"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:333
+msgid "You are not allowed to view leads."
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:361
+msgid "Permanently delete the selected leads? This can’t be undone."
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:370
+msgid "Search name or email"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:382
+msgid "This lead no longer exists."
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:383
+msgid "Select a lead to see its fields, consent and where it came from."
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:403
+#: src/Notifications/LeadNotifier.php:140
+#: src/Notifications/LeadNotifier.php:173
+#: js/blocks/consent/index.js:30
+msgid "Contact about this request"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:404
+#: src/Notifications/LeadNotifier.php:174
+#: js/blocks/consent/index.js:37
+msgid "Email marketing"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:405
+#: src/Notifications/LeadNotifier.php:175
+#: js/blocks/consent/index.js:41
+msgid "Text messages"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:408
+#: src/Notifications/LeadNotifier.php:223
+msgid "Consent"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:414
+#: src/Privacy/LeadPrivacy.php:111
+msgid "Given"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:416
+#: src/Privacy/LeadPrivacy.php:111
+msgid "Not given"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:434
+#: src/Notifications/LeadNotifier.php:229
+msgid "This visit"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:436
+#: src/Notifications/LeadNotifier.php:228
+#: src/Privacy/LeadPrivacy.php:117
+msgid "First visit"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:439
+#: src/Admin/LeadsScreen.php:446
+#: src/Admin/LeadsScreen.php:459
+msgid "Source"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:440
+msgid "Medium"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:442
+#: js/editor/conditions.js:311
+msgid "Term"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:443
+msgid "Content"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:460
+msgid "(direct)"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:467
+msgid "Referrer"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:470
+msgid "Landing page"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:477
+msgid "Click IDs"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:480
+msgid "None found"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:487
+msgid "Visits"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:490
+#: src/Privacy/LeadPrivacy.php:121
+msgid "Pages viewed"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:500
+msgid "Recorded in the visitor's browser on this site only. Click IDs can be missing when browsers remove them."
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:525
+msgid "Close lead"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:535
+#: src/Notifications/LeadNotifier.php:226
+#: src/Privacy/LeadPrivacy.php:93
+#: js/editor/conditions.js:48
+#: js/editor/conditions.js:220
+msgid "Page"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:538
+#: src/Privacy/LeadPrivacy.php:81
+msgid "Lead ID"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:541
+#: src/Notifications/LeadNotifier.php:138
+msgid "Email"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:544
+msgid "Sent"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:552
+msgid "Fields"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:569
+msgid "Campaign tracking (UTM)"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:592
+msgid "Export lead"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:593
+msgid "Permanently delete this lead? This can’t be undone."
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:598
+msgid "Delete lead"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:616
+msgid "Why it showed"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:618
+msgid "Explanation not available."
+msgstr ""
+
+#. translators: %s: trigger, such as "scroll".
+#: src/Admin/LeadsScreen.php:628
+#, php-format
+msgid "Trigger: %s"
+msgstr ""
+
+#. translators: %s: campaign name.
+#: src/Admin/LeadsScreen.php:631
+#, php-format
+msgid "Outranked %s"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:643
+msgid "Leads are kept until you delete them."
+msgstr ""
+
+#. translators: %d: number of days.
+#: src/Admin/LeadsScreen.php:645
+#, php-format
+msgid "Leads are deleted automatically %d day after they arrive."
+msgid_plural "Leads are deleted automatically %d days after they arrive."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/LeadsScreen.php:648
+msgid "Change in Settings"
+msgstr ""
+
+#. translators: %s: number of leads.
+#: src/Admin/LeadsScreen.php:669
+#, php-format
+msgid "%s lead deleted."
+msgid_plural "%s leads deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/LeadsScreen.php:735
+msgid "You are not allowed to export leads."
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:761
+msgid "You are not allowed to delete leads."
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:787
+msgid "You are not allowed to change leads."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:150
+msgid "New leads"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:156
+msgid "Email new leads"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:163
+msgid "Send to"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:181
+msgid "Cookie consent"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:183
+msgid "Where visitors came from (the lead's source: campaign tracking values, ad click IDs and pages viewed) is kept in their browser. Many places treat that as marketing storage that needs consent. Campaigns show either way."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:189
+#: src/Admin/SettingsScreen.php:319
+msgid "Keep the lead source"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:206
+msgid "Analytics events"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:208
+msgid "Campaign Bandit tells your own analytics when a campaign is shown, closed or converts. It never loads a tag or sends anything itself."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:214
+#: src/Admin/SettingsScreen.php:426
+msgid "Send events to"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:232
+#: src/Admin/SettingsScreen.php:629
+msgid "Visitors"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:234
+msgid "Where a visitor’s country comes from, and the pages every campaign stays off."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:240
+#: src/Admin/SettingsScreen.php:355
+msgid "Country comes from"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:247
+msgid "Never show on"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:256
+#: src/Admin/SettingsScreen.php:633
+msgid "Data"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:258
+msgid "How long Campaign Bandit keeps leads on this site, and what happens to its data if the plugin is removed."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:264
+msgid "Keep leads for"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:272
+#: src/Admin/SettingsScreen.php:521
+msgid "When the plugin is deleted"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:283
+msgid "An email to these addresses each time a lead arrives. Campaigns can send to their own addresses instead, in the editor's Notifications panel."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:286
+msgid "Test email sent"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:288
+msgid "Nothing to send to"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:288
+#: src/Notifications/LeadNotifier.php:127
+msgid "Add at least one address first."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:290
+msgid "Couldn't send"
+msgstr ""
+
+#. translators: %s: date and time.
+#: src/Admin/SettingsScreen.php:297
+#, php-format
+msgid "The last lead email failed on %s. Leads are still stored; check that WordPress can send email."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:313
+msgid "Automatic: after marketing consent when this site has a consent tool; otherwise always"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:314
+msgid "Only after marketing consent"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:315
+msgid "Always, whatever the consent tool says"
+msgstr ""
+
+#. translators: %s: consent tool, such as Complianz.
+#: src/Admin/SettingsScreen.php:329
+#, php-format
+msgid "Consent tool found on this site: %s."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:330
+msgid "No consent tool found on this site. Whether it needs a cookie banner is up to the site owner."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:335
+msgid "No lead source will be kept"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:335
+msgid "With no consent tool, visitors can't give marketing consent. Add one (Complianz, CookieYes, Cookiebot or another that supports the WP Consent API), or choose Automatic."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:350
+msgid "Your host or CDN, when it sends one"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:351
+msgid "Your host or CDN, then a country database this site downloads"
+msgstr ""
+
+#. translators: %s: a country code, such as GB.
+#: src/Admin/SettingsScreen.php:365
+#, php-format
+msgid "This site’s host or CDN sends a country header: it reads %s for your own request. Nothing is downloaded."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:366
+msgid "No country header reached this request, so without the database every visitor’s country is “unknown”, and country rules never match."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:375
+msgid "Ready"
+msgstr ""
+
+#. translators: 1: month, such as 2026-11, 2: number of ranges, 3: time span.
+#: src/Admin/SettingsScreen.php:379
+#, php-format
+msgid "DB-IP Lite %1$s, %2$s ranges, updated %3$s ago. It refreshes monthly."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:387
+msgid "Not downloaded"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:391
+msgid "Downloading"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:392
+msgid "The database is about 5 MB and is read in on a schedule, so it can take a few minutes. Country rules stay “unknown” until it is ready."
+msgstr ""
+
+#. translators: 1: opening link tag to db-ip.com, 2: closing link tag, 3: opening link tag to the licence, 4: closing link tag.
+#: src/Admin/SettingsScreen.php:400
+#, php-format
+msgid "IP geolocation by %1$sDB-IP%2$s, used under the %3$sCreative Commons Attribution 4.0 licence%4$s. Its licence asks for a link back on pages that use it, so a campaign whose country rule the database decided carries a small “IP geolocation by DB-IP” credit. Campaigns on sites with a country header carry none."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:420
+msgid "Off"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:421
+msgid "Tag Manager only (dataLayer)"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:422
+msgid "Tag Manager and Google tag (gtag)"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:431
+msgid "If your Google Analytics tag runs inside Tag Manager, choose Tag Manager only, so events aren't counted twice. Staging sites send none."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:433
+msgid "Events sent"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:436
+msgid "Each carries campaign_id, campaign_name, campaign_version, campaign_format and offer. Form answers and consent are never included. Developers can also listen for cbandit:view, cbandit:close and cbandit:conversion on document."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:449
+msgid "Send an email when a lead arrives"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:450
+msgid "Off: no lead emails at all. Leads are still stored."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:462
+msgid "One address per line, up to 10. Addresses that aren't valid are left out when you save."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:463
+msgid "Send test email"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:499
+msgid "Until I delete them"
+msgstr ""
+
+#. translators: %d: number of days.
+#: src/Admin/SettingsScreen.php:501
+#, php-format
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/SettingsScreen.php:508
+msgid "Older leads are deleted automatically once a day. Export them first if you need a copy."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:522
+msgid "Keep campaigns, leads and settings (recommended)"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:523
+msgid "Delete all Campaign Bandit data, including leads"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:538
+msgid "Settings sections"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:539
+msgid "General"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:611
+#: src/Admin/SettingsScreen.php:631
+msgid "Roles"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:612
+msgid "Who can use Campaign Bandit, alongside their own WordPress role. Managers publish, pause and handle leads; Editors write drafts and see how campaigns did, but never see leads. Administrators always have everything."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:614
+#: src/Admin/SettingsScreen.php:755
+#: src/Security/RoleAssignments.php:89
+msgid "Only Administrators can change roles."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:627
+msgid "About these settings"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:628
+msgid "These apply to this site."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:630
+msgid "Where a visitor’s country comes from, and the pages every campaign stays off, such as checkout and admin."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:632
+msgid "A Campaign Bandit role sits beside someone’s WordPress role: giving it takes nothing away, and removing it leaves their own role alone. Only Administrators can change roles, and every change is recorded in the audit log."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:634
+msgid "Leads are stored on this site first, then delivered. Retention decides how long they stay here; deleting the plugin keeps them unless you say otherwise."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:635
+msgid "Emails"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:636
+msgid "New leads go to whoever handles leads, at the addresses under New leads. A campaign can send to its own addresses instead, in the editor."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:637
+msgid "See what has changed, in the audit log"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:650
+msgid "One path per line, such as /checkout; use * for any characters: /wp-admin*. A campaign can be allowed on these pages one at a time, in its own display conditions."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:685
+#: src/Admin/SettingsScreen.php:736
+msgid "Campaign Bandit role"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:688
+msgid "Nobody yet. Administrators can already do everything."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:727
+msgid "Choose someone..."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:742
+msgid "Add"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:742
+msgid "Save"
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:760
+msgid "Choose someone first."
+msgstr ""
+
+#: src/Admin/SettingsScreen.php:762
+msgid "Role saved."
+msgstr ""
+
+#: src/Admin/SetupCard.php:46
+#: js/editor/index.js:709
+msgid "Triggers"
+msgstr ""
+
+#: src/Admin/SetupCard.php:47
+#: js/editor/index.js:856
+msgid "Display conditions"
+msgstr ""
+
+#: src/Admin/SetupCard.php:48
+msgid "Date & time"
+msgstr ""
+
+#: src/Admin/SetupCard.php:49
+msgid "Frequency"
+msgstr ""
+
+#: src/Admin/SetupCard.php:54
+msgid "Campaign settings"
+msgstr ""
+
+#: src/Admin/SetupCard.php:67
+msgid "Each site can override trigger timing, page and URL rules, priority and destinations in its site settings."
+msgstr ""
+
+#: src/Admin/SetupCard.php:80
+msgid "Shows where it is placed, with the block or shortcode."
+msgstr ""
+
+#. translators: %d: seconds.
+#: src/Admin/SetupCard.php:86
+#, php-format
+msgid "after %d second"
+msgid_plural "after %d seconds"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/SetupCard.php:89
+#: js/editor/summary.js:23
+msgid "on click"
+msgstr ""
+
+#. translators: %d: percent of the page.
+#: src/Admin/SetupCard.php:93
+#: js/editor/summary.js:41
+#, php-format,js-format
+msgid "at %d%% scrolled"
+msgstr ""
+
+#: src/Admin/SetupCard.php:96
+#: js/editor/summary.js:47
+msgid "on exit intent"
+msgstr ""
+
+#: src/Admin/SetupCard.php:99
+#: js/editor/summary.js:50
+msgid "on hover"
+msgstr ""
+
+#. translators: %s: event name.
+#: src/Admin/SetupCard.php:103
+#: js/editor/summary.js:56
+#, php-format,js-format
+msgid "on the “%s” event"
+msgstr ""
+
+#: src/Admin/SetupCard.php:106
+msgid "No trigger yet: choose one in the editor."
+msgstr ""
+
+#: src/Admin/SetupCard.php:107
+#: js/editor/conditions.js:617
+#: js/editor/summary.js:61
+msgid "or"
+msgstr ""
+
+#: src/Admin/SetupCard.php:121
+msgid "Everyone, on every page."
+msgstr ""
+
+#. translators: %d: number of rules.
+#: src/Admin/SetupCard.php:124
+#, php-format
+msgid "Visitors matching %d rule."
+msgid_plural "Visitors matching %d rules."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: "visitors matching 2 rules".
+#: src/Admin/SetupCard.php:126
+#, php-format
+msgid "Everyone except %s"
+msgstr ""
+
+#: src/Admin/SetupCard.php:138
+msgid "Any time."
+msgstr ""
+
+#. translators: %d: number of schedules.
+#: src/Admin/SetupCard.php:147
+#, php-format
+msgid "Any time except during %d schedule."
+msgid_plural "Any time except during %d schedules."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of schedules.
+#: src/Admin/SetupCard.php:149
+#, php-format
+msgid "During %d schedule."
+msgid_plural "During %d schedules."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: when the campaign was scheduled for.
+#: src/Admin/SetupCard.php:157
+#, php-format
+msgid "%s This has passed, so it shows to nobody."
+msgstr ""
+
+#. translators: %s: when the campaign is scheduled for.
+#: src/Admin/SetupCard.php:161
+#, php-format
+msgid "%s Not started yet."
+msgstr ""
+
+#. translators: 1: a date and time, 2: a date and time.
+#: src/Admin/SetupCard.php:187
+#, php-format
+msgid "Any time except %1$s to %2$s."
+msgstr ""
+
+#. translators: 1: a date and time, 2: a date and time.
+#: src/Admin/SetupCard.php:189
+#, php-format
+msgid "%1$s to %2$s."
+msgstr ""
+
+#. translators: %s: a date and time.
+#: src/Admin/SetupCard.php:195
+#, php-format
+msgid "Any time except until %s."
+msgstr ""
+
+#. translators: %s: a date and time.
+#: src/Admin/SetupCard.php:197
+#, php-format
+msgid "Until %s."
+msgstr ""
+
+#. translators: %s: a date and time.
+#: src/Admin/SetupCard.php:202
+#, php-format
+msgid "Any time except from %s."
+msgstr ""
+
+#. translators: %s: a date and time.
+#: src/Admin/SetupCard.php:204
+#, php-format
+msgid "From %s."
+msgstr ""
+
+#: src/Admin/SetupCard.php:207
+msgid "Any time except on chosen days."
+msgstr ""
+
+#: src/Admin/SetupCard.php:207
+msgid "On chosen days."
+msgstr ""
+
+#: src/Admin/SetupCard.php:218
+msgid "On every page view."
+msgstr ""
+
+#: src/Admin/SetupCard.php:221
+msgid "At most once per visit."
+msgstr ""
+
+#: src/Admin/SetupCard.php:225
+msgid "At most once a day."
+msgstr ""
+
+#. translators: %d: number of days.
+#: src/Admin/SetupCard.php:227
+#, php-format
+msgid "At most once every %d day."
+msgid_plural "At most once every %d days."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/SetupCard.php:244
+msgid "Stored on this site."
+msgstr ""
+
+#. translators: %s: destination names.
+#: src/Admin/SetupCard.php:246
+#, php-format
+msgid "Stored on this site, then sent to %s."
+msgstr ""
+
+#. translators: %d: number of sites.
+#: src/Admin/StatusChip.php:58
+#, php-format
+msgid "paused on %d"
+msgstr ""
+
+#: src/Admin/UpgradePanel.php:44
+msgid "Campaign Bandit Pro adds"
+msgstr ""
+
+#: src/Admin/UpgradePanel.php:46
+msgid "Webhook destinations with retries and a delivery log: send leads to your CRM, Zapier or Make"
+msgstr ""
+
+#: src/Admin/UpgradePanel.php:47
+msgid "Slide-ins and sticky bars"
+msgstr ""
+
+#: src/Admin/UpgradePanel.php:48
+msgid "Scroll, exit intent, hover and custom event triggers"
+msgstr ""
+
+#: src/Admin/UpgradePanel.php:49
+msgid "Schedules, URL parameters, country and rule sets"
+msgstr ""
+
+#: src/Admin/UpgradePanel.php:50
+msgid "Frequency, priority and suppression settings"
+msgstr ""
+
+#: src/Admin/UpgradePanel.php:79
+msgid "See plans"
+msgstr ""
+
+#. translators: 1: days left, 2: hours left.
+#. translators: 1: whole days left, 2: hours left after those days.
+#: src/Blocks/Countdown.php:144
+#: src/Blocks/Countdown.php:146
+#: src/Blocks/Countdown.php:226
+#, php-format
+msgid "%1$d day and %2$d hours left."
+msgid_plural "%1$d days and %2$d hours left."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: hours left, 2: minutes left.
+#. translators: 1: whole hours left, 2: minutes left after those hours.
+#: src/Blocks/Countdown.php:148
+#: src/Blocks/Countdown.php:150
+#: src/Blocks/Countdown.php:230
+#, php-format
+msgid "%1$d hour and %2$d minutes left."
+msgid_plural "%1$d hours and %2$d minutes left."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: minutes left.
+#: src/Blocks/Countdown.php:152
+#: src/Blocks/Countdown.php:154
+#: src/Blocks/Countdown.php:234
+#, php-format
+msgid "%d minute left."
+msgid_plural "%d minutes left."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Blocks/Countdown.php:155
+#: src/Blocks/Countdown.php:236
+msgid "Less than a minute left."
+msgstr ""
+
+#: src/Blocks/Countdown.php:156
+#: src/Blocks/Countdown.php:221
+msgid "This offer has ended."
+msgstr ""
+
+#: src/Blocks/Countdown.php:205
+msgid "days"
+msgstr ""
+
+#: src/Blocks/Countdown.php:206
+msgid "hours"
+msgstr ""
+
+#: src/Blocks/Countdown.php:207
+msgid "minutes"
+msgstr ""
+
+#: src/Blocks/Countdown.php:208
+#: js/editor/index.js:656
+msgid "seconds"
+msgstr ""
+
+#: src/Campaign/CampaignActions.php:57
+msgid "(copy)"
+msgstr ""
+
+#: src/Campaign/CampaignActions.php:120
+msgid "This campaign is live. Pause it on every site before archiving it."
+msgstr ""
+
+#: src/Campaign/CampaignActions.php:121
+msgid "This campaign has a scheduled publish. Cancel it before archiving the campaign."
+msgstr ""
+
+#: src/Campaign/CampaignActions.php:188
+msgid "You are not allowed to do that."
+msgstr ""
+
+#. translators: %s: number of campaigns.
+#: src/Campaign/CampaignPostType.php:100
+#, php-format
+msgid "Archived <span class=\"count\">(%s)</span>"
+msgid_plural "Archived <span class=\"count\">(%s)</span>"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Campaign/CampaignPostType.php:159
+msgid "Campaign ID (ULID). Set on the first save."
+msgstr ""
+
+#: src/Campaign/CampaignPostType.php:173
+msgid "What this campaign is doing on this site: draft, live, paused, scheduled or archived. The post status is always draft and says nothing about this."
+msgstr ""
+
+#: src/Campaign/CampaignPostType.php:188
+msgid "The version visitors are being shown on this site, or null when none is."
+msgstr ""
+
+#: src/Campaign/CampaignPostType.php:202
+msgid "Says so when a status this request asked for was not kept, and names what to call instead. Empty otherwise."
+msgstr ""
+
+#: src/Campaign/CampaignPostType.php:254
+msgid "Publish a version of this campaign to its sites."
+msgstr ""
+
+#: src/Campaign/CampaignPostType.php:259
+msgid "What publishing would do, and anything that would stop it. Reads only."
+msgstr ""
+
+#. translators: %s: the status that was asked for, such as publish.
+#: src/Campaign/CampaignPostType.php:348
+#, php-format
+msgid "This campaign was saved as a draft, not as \"%s\": a campaign post is always the draft, and what visitors see comes from publishing a version. Nothing is live as a result of this request. To publish, POST to the publish link on this campaign."
+msgstr ""
+
+#: src/Campaign/CampaignService.php:91
+#: src/Campaign/CampaignService.php:177
+msgid "A campaign needs a name."
+msgstr ""
+
+#: src/Campaign/CampaignService.php:111
+msgid "The campaign was saved without an ID."
+msgstr ""
+
+#: src/Campaign/CampaignService.php:116
+msgid "The campaign was saved but could not be read back."
+msgstr ""
+
+#: src/Campaign/CampaignService.php:136
+msgid "No starter pattern has that slug."
+msgstr ""
+
+#: src/Campaign/CampaignService.php:169
+#: src/Campaign/CampaignService.php:256
+msgid "This campaign is archived. Restore it before editing it."
+msgstr ""
+
+#: src/Connect/Connector.php:40
+msgid "This site is a hub. A hub can’t connect to another hub."
+msgstr ""
+
+#: src/Connect/Connector.php:41
+msgid "This site is already connected to a hub. Disconnect it first."
+msgstr ""
+
+#: src/Connect/Connector.php:46
+msgid "That is not a pairing key. Copy the whole key from the hub’s Sites screen."
+msgstr ""
+
+#: src/Connect/Connector.php:49
+msgid "The hub must use https."
+msgstr ""
+
+#: src/Connect/Connector.php:115
+msgid "The hub sent an instruction this site could not verify. It keeps its connection as it is."
+msgstr ""
+
+#: src/Connect/Connector.php:201
+#: src/Connect/SyncClient.php:86
+msgid "This site is not connected to a hub."
+msgstr ""
+
+#. translators: %s: error from the HTTP request.
+#: src/Connect/Connector.php:256
+#, php-format
+msgid "Couldn’t reach the hub: %s"
+msgstr ""
+
+#: src/Connect/Connector.php:300
+msgid "The hub didn’t answer as a Campaign Bandit hub. Check the hub’s address, and that Campaign Bandit is set up as a hub there."
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: src/Connect/Connector.php:302
+#, php-format
+msgid "The hub refused the request (HTTP %d)."
+msgstr ""
+
+#: src/Connect/SyncClient.php:73
+msgid "Every 5 minutes (Campaign Bandit hub sync)"
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: src/Connect/SyncClient.php:112
+#, php-format
+msgid "The hub answered HTTP %d."
+msgstr ""
+
+#: src/Connect/SyncClient.php:125
+msgid "The hub sent a package this site could not verify. It keeps the campaigns it has."
+msgstr ""
+
+#. translators: %d: number of images.
+#: src/Connect/SyncClient.php:137
+#, php-format
+msgid "%d campaign image could not be copied from the hub. Its campaign keeps the version it had until it is."
+msgid_plural "%d campaign images could not be copied from the hub. Their campaigns keep the version they had until they are."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Editor/Editor.php:50
+msgid "Campaign Bandit lead capture"
+msgstr ""
+
+#: src/Forms/FormBlocks.php:73
+msgid "Leave this field empty"
+msgstr ""
+
+#: src/Forms/FormBlocks.php:74
+#: js/blocks/form/index.js:135
+msgid "Submit"
+msgstr ""
+
+#: src/Forms/FormBlocks.php:75
+#: js/blocks/success/index.js:14
+msgid "Thank you!"
+msgstr ""
+
+#: src/Forms/FormBlocks.php:233
+#: js/blocks/choice/index.js:118
+#: js/editor/conditions.js:316
+msgid "Choose…"
+msgstr ""
+
+#: src/Forms/FormBlocks.php:272
+#: src/Forms/FormBlocks.php:320
+#: js/blocks/choice/index.js:31
+#: js/blocks/field-edit.js:158
+#: js/blocks/long-text/index.js:26
+msgid "(required)"
+msgstr ""
+
+#: src/Frontend/Frontend.php:210
+msgid "This field is required."
+msgstr ""
+
+#: src/Frontend/Frontend.php:211
+msgid "Enter a valid email address."
+msgstr ""
+
+#: src/Frontend/Frontend.php:212
+msgid "Enter a valid phone number."
+msgstr ""
+
+#: src/Frontend/Frontend.php:213
+msgid "Enter a valid date."
+msgstr ""
+
+#: src/Frontend/Frontend.php:214
+msgid "Choose a date in the range allowed."
+msgstr ""
+
+#: src/Frontend/Frontend.php:215
+#: src/Leads/LeadService.php:81
+msgid "Please check the highlighted fields."
+msgstr ""
+
+#: src/Frontend/Frontend.php:216
+#: src/Leads/LeadService.php:119
+msgid "Your details could not be sent. Please try again."
+msgstr ""
+
+#: src/Frontend/Frontend.php:217
+msgid "Sending…"
+msgstr ""
+
+#. translators: %s: campaign name.
+#: src/Frontend/Frontend.php:219
+#, php-format
+msgid "Preview of “%s”. Only you see it, and nothing is sent or counted."
+msgstr ""
+
+#: src/Frontend/Frontend.php:220
+msgid "Exit preview"
+msgstr ""
+
+#. translators: %s: DB-IP, as a link.
+#: src/Frontend/Frontend.php:222
+#, php-format
+msgid "IP geolocation by %s"
+msgstr ""
+
+#: src/Geo/CountryDatabase.php:159
+msgid "The uploads folder can’t be written to, so the country database can’t be stored."
+msgstr ""
+
+#: src/Geo/CountryDatabase.php:218
+msgid "The country database could not be downloaded. The site may not be allowed to make outgoing requests."
+msgstr ""
+
+#: src/Geo/CountryDatabase.php:235
+msgid "This server’s PHP cannot read compressed files (the zlib extension is missing), so the country database cannot be used here."
+msgstr ""
+
+#: src/Geo/CountryDatabase.php:240
+msgid "The downloaded country database could not be read."
+msgstr ""
+
+#: src/Geo/CountryDatabase.php:247
+msgid "The country index could not be written to the uploads folder."
+msgstr ""
+
+#: src/Geo/CountryDatabase.php:320
+msgid "The country index could not be saved."
+msgstr ""
+
+#: src/Leads/LeadService.php:51
+#: src/Leads/LeadService.php:76
+msgid "This form could not be sent."
+msgstr ""
+
+#: src/Leads/LeadService.php:63
+msgid "This form is no longer available. Please reload the page."
+msgstr ""
+
+#: src/Leads/LeadService.php:68
+msgid "Too many submissions. Please try again in a few minutes."
+msgstr ""
+
+#. translators: %s: a list of database table names.
+#: src/Lifecycle/SchemaNotice.php:52
+#, php-format
+msgid "Campaign Bandit could not create its database tables (%s), so it is not running yet. It will try again in a few minutes when you load an admin page. If this message stays, ask your host whether this site’s database user is allowed to create tables."
+msgstr ""
+
+#: src/Notifications/LeadNotifier.php:131
+msgid "Sample campaign"
+msgstr ""
+
+#: src/Notifications/LeadNotifier.php:137
+msgid "Name"
+msgstr ""
+
+#: src/Notifications/LeadNotifier.php:140
+msgid "I agree to be contacted about my request."
+msgstr ""
+
+#: src/Notifications/LeadNotifier.php:150
+msgid "Test"
+msgstr ""
+
+#. translators: 1: campaign name, 2: site name.
+#: src/Notifications/LeadNotifier.php:220
+#, php-format
+msgid "New lead: %1$s · %2$s"
+msgstr ""
+
+#. translators: %s: campaign name.
+#: src/Notifications/LeadNotifier.php:222
+#, php-format
+msgid "New lead from %s"
+msgstr ""
+
+#: src/Notifications/LeadNotifier.php:224
+msgid "Yes"
+msgstr ""
+
+#: src/Notifications/LeadNotifier.php:225
+msgid "No"
+msgstr ""
+
+#: src/Notifications/LeadNotifier.php:227
+msgid "Submitted"
+msgstr ""
+
+#: src/Notifications/LeadNotifier.php:230
+msgid "Open lead"
+msgstr ""
+
+#. translators: %s: the lead's name or email address.
+#: src/Notifications/LeadNotifier.php:232
+#, php-format
+msgid "Reply to this email to answer %s directly."
+msgstr ""
+
+#: src/Notifications/LeadNotifier.php:233
+msgid "This lead left no email address."
+msgstr ""
+
+#. translators: %s: site address.
+#: src/Notifications/LeadNotifier.php:235
+#, php-format
+msgid "Sent by Campaign Bandit on %s."
+msgstr ""
+
+#: src/Notifications/LeadNotifier.php:236
+msgid "Change who gets these emails in Campaign Bandit › Settings."
+msgstr ""
+
+#: src/Notifications/LeadNotifier.php:280
+msgid "WordPress couldn't hand the email to your mail server. Sites often need an SMTP plugin to send email reliably."
+msgstr ""
+
+#: src/Patterns/StarterPatterns.php:46
+msgid "Campaign Bandit starters"
+msgstr ""
+
+#: src/Patterns/StarterPatterns.php:47
+msgid "Ready-made campaigns to start from."
+msgstr ""
+
+#: src/Privacy/LeadPrivacy.php:45
+#: src/Privacy/LeadPrivacy.php:59
+#: src/Privacy/LeadPrivacy.php:140
+msgid "Campaign Bandit leads"
+msgstr ""
+
+#: src/Privacy/LeadPrivacy.php:104
+msgid "Consent: contact about this request"
+msgstr ""
+
+#: src/Privacy/LeadPrivacy.php:105
+msgid "Consent: email marketing"
+msgstr ""
+
+#: src/Privacy/LeadPrivacy.php:106
+msgid "Consent: text messages"
+msgstr ""
+
+#: src/Privacy/LeadPrivacy.php:141
+msgid "Details you submitted through forms on this site."
+msgstr ""
+
+#: src/Privacy/LeadPrivacy.php:174
+msgid "Some Campaign Bandit leads could not be deleted. Try again, or delete them on the Leads screen."
+msgstr ""
+
+#: src/Privacy/LeadPrivacy.php:189
+msgid "We keep these details until we delete them, or until you ask us to."
+msgstr ""
+
+#. translators: %d: number of days.
+#: src/Privacy/LeadPrivacy.php:191
+#, php-format
+msgid "We delete these details automatically after %d days, or sooner if you ask us to."
+msgstr ""
+
+#: src/Privacy/LeadPrivacy.php:196
+msgid "When you fill in a form in one of our popups, slide-ins, bars or inline forms, we store what you entered, the consent texts you agreed to or declined, the page you were on and when, and where you came from: campaign tracking values (such as utm_source), the referring site, the page you first landed on, the last few pages you viewed on this site, how many visits you made and any ad click identifiers. Your browser keeps that last part for this site only, for up to 90 days after your last visit, and sends it only when you submit a form. Where this site asks for cookie consent, it is kept only after you agree to marketing cookies. If this site uses Google Analytics or Google Tag Manager, it is told when a campaign is shown, closed or completed, without anything you entered."
+msgstr ""
+
+#: src/Privacy/LeadPrivacy.php:198
+msgid "To decide which campaign to show and how often, your browser keeps a small record on your device of which campaigns you have seen, closed or answered. It holds no personal data and is not sent to us. We do not store your IP address."
+msgstr ""
+
+#: src/Publishing/PublishingService.php:79
+#: src/Publishing/PublishingService.php:152
+msgid "The campaign could not be published. Try again."
+msgstr ""
+
+#: src/Publishing/PublishingService.php:237
+msgid "This campaign has not been published yet."
+msgstr ""
+
+#: src/Publishing/PublishingService.php:295
+msgid "Add some content."
+msgstr ""
+
+#: src/Publishing/PublishingService.php:296
+#: js/editor/index.js:147
+msgid "Choose a trigger, such as on click or after a delay."
+msgstr ""
+
+#. translators: 1: image file name, 2: size in KB.
+#: src/Publishing/PublishingService.php:298
+#, php-format
+msgid "Image %1$s is %2$s KB. Keep each image under 200 KB, so the page stays fast."
+msgstr ""
+
+#. translators: %s: size in KB.
+#: src/Publishing/PublishingService.php:300
+#, php-format
+msgid "The campaign’s images weigh %s KB together. Keep them under 500 KB."
+msgstr ""
+
+#. translators: 1: block name such as "Paragraph", 2: contrast ratio such as "2.1", 3: ratio needed such as "4.5".
+#: src/Publishing/PublishingService.php:302
+#, php-format
+msgid "Text in a %1$s block is hard to read: %2$s:1 against its background (needs %3$s:1)."
+msgstr ""
+
+#. translators: %s: the tokens, such as "{{city}}, {{offer}}".
+#: src/Publishing/PublishingService.php:304
+#, php-format
+msgid "The text uses %s, which this campaign doesn’t define. Visitors will see it as written."
+msgstr ""
+
+#: src/Publishing/PublishingService.php:369
+msgid "You are not allowed to publish campaigns."
+msgstr ""
+
+#: src/Publishing/PublishingService.php:376
+msgid "This campaign is archived. Restore it before publishing it."
+msgstr ""
+
+#: src/Publishing/PublishRequest.php:35
+msgid "You are not allowed to edit campaigns."
+msgstr ""
+
+#. translators: %s: campaign name.
+#: src/Publishing/PublishRequest.php:87
+#, php-format
+msgid "[Campaign Bandit] Ready to publish: %s"
+msgstr ""
+
+#. translators: 1: person's name, 2: campaign name.
+#: src/Publishing/PublishRequest.php:102
+#, php-format
+msgid "%1$s has finished a draft of \"%2$s\" and would like it published."
+msgstr ""
+
+#: src/Rest/RestController.php:268
+msgid "Not found."
+msgstr ""
+
+#: src/Security/RoleAssignments.php:35
+msgid "No Campaign Bandit role"
+msgstr ""
+
+#: src/Security/RoleAssignments.php:36
+msgid "Manager"
+msgstr ""
+
+#: src/Security/RoleAssignments.php:37
+msgid "Editor"
+msgstr ""
+
+#: src/Security/RoleAssignments.php:92
+msgid "That is not a Campaign Bandit role."
+msgstr ""
+
+#: src/Security/RoleAssignments.php:96
+msgid "No such user."
+msgstr ""
+
+#: src/Security/RoleAssignments.php:99
+msgid "Administrators already have everything Campaign Bandit can do."
+msgstr ""
+
+#: js/blocks/choice/index.js:38
+msgid "Options (one per line)"
+msgstr ""
+
+#: js/blocks/choice/index.js:51
+msgid "Visitors can choose several"
+msgstr ""
+
+#: js/blocks/choice/index.js:60
+msgid "Show as"
+msgstr ""
+
+#: js/blocks/choice/index.js:69
+msgid "Options"
+msgstr ""
+
+#: js/blocks/choice/index.js:73
+msgid "Chips (buttons in a row)"
+msgstr ""
+
+#: js/blocks/choice/index.js:83
+msgid "Dropdown"
+msgstr ""
+
+#: js/blocks/choice/index.js:96
+msgid "First entry"
+msgstr ""
+
+#: js/blocks/choice/index.js:97
+msgid "Shown until the visitor picks. Leave empty for \"Choose…\"."
+msgstr ""
+
+#: js/blocks/consent/index.js:22
+msgid "Purpose"
+msgstr ""
+
+#: js/blocks/consent/index.js:23
+msgid "Where this answer goes in the lead and the webhook. A form can have one Consent block for each purpose."
+msgstr ""
+
+#: js/blocks/consent/index.js:71
+msgid "Consent text"
+msgstr ""
+
+#: js/blocks/date/index.js:17
+msgid "Dates allowed"
+msgstr ""
+
+#: js/blocks/date/index.js:21
+msgid "Any date"
+msgstr ""
+
+#: js/blocks/date/index.js:25
+msgid "Not in the past"
+msgstr ""
+
+#: js/blocks/date/index.js:32
+msgid "Within the next…"
+msgstr ""
+
+#: js/blocks/date/index.js:39
+msgid "Between two dates"
+msgstr ""
+
+#: js/blocks/date/index.js:50
+msgid "Days from today"
+msgstr ""
+
+#: js/blocks/date/index.js:70
+msgid "Earliest"
+msgstr ""
+
+#: js/blocks/date/index.js:80
+msgid "Latest"
+msgstr ""
+
+#: js/blocks/field-edit.js:73
+msgid "Field"
+msgstr ""
+
+#: js/blocks/field-edit.js:76
+msgid "Label"
+msgstr ""
+
+#: js/blocks/field-edit.js:85
+msgid "Placeholder"
+msgstr ""
+
+#: js/blocks/field-edit.js:96
+msgid "Hide the label"
+msgstr ""
+
+#: js/blocks/field-edit.js:97
+msgid "Screen readers still read it. Use on single-field forms, with a placeholder that says what to enter."
+msgstr ""
+
+#: js/blocks/field-edit.js:109
+#: js/editor/index.js:713
+msgid "Required"
+msgstr ""
+
+#: js/blocks/field-edit.js:116
+#: js/blocks/hidden/index.js:18
+msgid "Field key"
+msgstr ""
+
+#: js/blocks/field-edit.js:119
+#: js/blocks/hidden/index.js:21
+msgid "The name this value is sent under to destinations."
+msgstr ""
+
+#: js/blocks/field-edit.js:123
+#: js/blocks/hidden/index.js:25
+msgid "Use letters, digits and underscores, starting with a letter."
+msgstr ""
+
+#: js/blocks/form/index.js:54
+msgid "Form"
+msgstr ""
+
+#: js/blocks/form/index.js:56
+msgid "Button text"
+msgstr ""
+
+#: js/blocks/form/index.js:65
+msgid "Message after a successful submission"
+msgstr ""
+
+#: js/blocks/form/index.js:69
+msgid "Replaces the form when the visitor submits."
+msgstr ""
+
+#: js/blocks/form/index.js:80
+msgid "Layout"
+msgstr ""
+
+#: js/blocks/form/index.js:81
+msgid "One row puts the fields and the button side by side, for short forms such as an email address. It stacks on small screens."
+msgstr ""
+
+#: js/blocks/form/index.js:89
+msgid "Stacked, button full width"
+msgstr ""
+
+#: js/blocks/form/index.js:96
+msgid "One row"
+msgstr ""
+
+#: js/blocks/form/index.js:105
+msgid "Button colours"
+msgstr ""
+
+#: js/blocks/form/index.js:114
+msgid "Background"
+msgstr ""
+
+#: js/blocks/form/index.js:120
+msgid "Text"
+msgstr ""
+
+#: js/blocks/hidden/index.js:16
+msgid "Hidden field"
+msgstr ""
+
+#: js/blocks/hidden/index.js:38
+msgid "Value"
+msgstr ""
+
+#: js/blocks/hidden/index.js:39
+msgid "Sent with every lead from this form. On a hub, each site can have its own value."
+msgstr ""
+
+#. translators: 1: field key, 2: value.
+#: js/blocks/hidden/index.js:57
+#, js-format
+msgid "Hidden: %1$s = %2$s"
+msgstr ""
+
+#: js/blocks/inline/index.js:64
+msgid "Inline campaign"
+msgstr ""
+
+#: js/blocks/inline/index.js:69
+msgid "Choose a campaign"
+msgstr ""
+
+#: js/blocks/inline/index.js:91
+msgid "Campaign Bandit Inline"
+msgstr ""
+
+#: js/blocks/inline/index.js:95
+msgid "Shows here to visitors this campaign qualifies for, once it is published."
+msgstr ""
+
+#: js/blocks/inline/index.js:99
+msgid "Choose which inline campaign shows here."
+msgstr ""
+
+#: js/blocks/success/index.js:19
+msgid "We’ve got your details and will be in touch soon."
+msgstr ""
+
+#: js/blocks/success/index.js:32
+msgid "Close"
+msgstr ""
+
+#: js/blocks/success/index.js:45
+msgid "Success screen · shown after the form is sent, in place of the blocks beside it"
+msgstr ""
+
+#: js/editor/appearance.js:28
+msgid "Black"
+msgstr ""
+
+#: js/editor/appearance.js:29
+msgid "Charcoal"
+msgstr ""
+
+#: js/editor/appearance.js:30
+msgid "Slate"
+msgstr ""
+
+#: js/editor/appearance.js:31
+msgid "Warm grey"
+msgstr ""
+
+#: js/editor/appearance.js:32
+msgid "White"
+msgstr ""
+
+#: js/editor/appearance.js:37
+msgid "Closes the campaign"
+msgstr ""
+
+#: js/editor/appearance.js:51
+msgid "Top left"
+msgstr ""
+
+#: js/editor/appearance.js:52
+msgid "Top"
+msgstr ""
+
+#: js/editor/appearance.js:53
+msgid "Top right"
+msgstr ""
+
+#: js/editor/appearance.js:54
+msgid "Left"
+msgstr ""
+
+#: js/editor/appearance.js:55
+msgid "Centre"
+msgstr ""
+
+#: js/editor/appearance.js:56
+msgid "Right"
+msgstr ""
+
+#: js/editor/appearance.js:57
+msgid "Bottom left"
+msgstr ""
+
+#: js/editor/appearance.js:58
+msgid "Bottom"
+msgstr ""
+
+#: js/editor/appearance.js:59
+msgid "Bottom right"
+msgstr ""
+
+#: js/editor/appearance.js:64
+msgid "Position"
+msgstr ""
+
+#: js/editor/appearance.js:84
+msgid "On larger screens. On phones a modal opens as a sheet from the bottom."
+msgstr ""
+
+#: js/editor/appearance.js:103
+msgid "Rise"
+msgstr ""
+
+#: js/editor/appearance.js:104
+msgid "Fade"
+msgstr ""
+
+#: js/editor/appearance.js:105
+msgid "Zoom"
+msgstr ""
+
+#: js/editor/appearance.js:106
+msgid "None"
+msgstr ""
+
+#: js/editor/appearance.js:111
+msgid "How it appears"
+msgstr ""
+
+#: js/editor/appearance.js:131
+msgid "Visitors who ask their device for reduced motion see it appear without any."
+msgstr ""
+
+#: js/editor/appearance.js:182
+msgid "Appearance"
+msgstr ""
+
+#: js/editor/appearance.js:187
+msgid "Width"
+msgstr ""
+
+#: js/editor/appearance.js:188
+msgid "In pixels. Empty uses the format’s own width. On phones it is always the full width."
+msgstr ""
+
+#: js/editor/appearance.js:217
+msgid "Backdrop"
+msgstr ""
+
+#: js/editor/appearance.js:218
+msgid "One flat colour behind the modal. Clicking it closes the modal."
+msgstr ""
+
+#: js/editor/appearance.js:235
+msgid "Opacity (%)"
+msgstr ""
+
+#: js/editor/appearance.js:255
+msgid "Content touches the edges"
+msgstr ""
+
+#: js/editor/appearance.js:259
+msgid "For layouts with images that run to the edge. The content then adds its own spacing."
+msgstr ""
+
+#: js/editor/appearance.js:281
+msgid "Stop the page scrolling while it is open"
+msgstr ""
+
+#: js/editor/appearance.js:285
+msgid "Visitors can still scroll inside the modal."
+msgstr ""
+
+#: js/editor/button-actions.js:69
+msgid "Campaign button"
+msgstr ""
+
+#: js/editor/button-actions.js:73
+msgid "This button closes the campaign: its style is \"Closes the campaign\"."
+msgstr ""
+
+#: js/editor/button-actions.js:80
+msgid "Action"
+msgstr ""
+
+#: js/editor/button-actions.js:84
+msgid "Go to URL"
+msgstr ""
+
+#: js/editor/button-actions.js:91
+msgid "Close the campaign"
+msgstr ""
+
+#: js/editor/button-actions.js:98
+msgid "Call"
+msgstr ""
+
+#: js/editor/button-actions.js:102
+msgid "Text us"
+msgstr ""
+
+#: js/editor/button-actions.js:121
+msgid "Phone number"
+msgstr ""
+
+#: js/editor/button-actions.js:127
+msgid "On a hub, each site can use its own number."
+msgstr ""
+
+#: js/editor/button-actions.js:131
+msgid "Enter the number to call or text, such as +1 416 555 0148."
+msgstr ""
+
+#: js/editor/button-actions.js:147
+msgid "Message"
+msgstr ""
+
+#: js/editor/button-actions.js:148
+msgid "Filled in for the visitor, who can change it. Works best on phones."
+msgstr ""
+
+#: js/editor/button-actions.js:162
+msgid "Closes the campaign and counts as a dismissal, like the close button."
+msgstr ""
+
+#: js/editor/button-actions.js:169
+msgid "Counts as the goal"
+msgstr ""
+
+#: js/editor/button-actions.js:173
+msgid "For campaigns whose goal is \"Button clicked\": a click or tap here is a conversion."
+msgstr ""
+
+#: js/editor/conditions.js:49
+msgid "URL path"
+msgstr ""
+
+#: js/editor/conditions.js:50
+msgid "Device"
+msgstr ""
+
+#: js/editor/conditions.js:51
+msgid "Visitor"
+msgstr ""
+
+#: js/editor/conditions.js:56
+#: js/editor/conditions.js:60
+#: js/editor/conditions.js:68
+msgid "is"
+msgstr ""
+
+#: js/editor/conditions.js:57
+#: js/editor/conditions.js:61
+#: js/editor/conditions.js:69
+msgid "is not"
+msgstr ""
+
+#: js/editor/conditions.js:62
+msgid "starts with"
+msgstr ""
+
+#: js/editor/conditions.js:63
+msgid "contains"
+msgstr ""
+
+#: js/editor/conditions.js:64
+msgid "does not contain"
+msgstr ""
+
+#: js/editor/conditions.js:65
+msgid "matches (use * as a wildcard)"
+msgstr ""
+
+#: js/editor/conditions.js:74
+msgid "is logged in"
+msgstr ""
+
+#: js/editor/conditions.js:75
+msgid "is not logged in"
+msgstr ""
+
+#: js/editor/conditions.js:173
+msgid "Start typing a page’s name."
+msgstr ""
+
+#: js/editor/conditions.js:226
+msgid "Front page"
+msgstr ""
+
+#: js/editor/conditions.js:230
+msgid "Posts page"
+msgstr ""
+
+#: js/editor/conditions.js:234
+msgid "Any single…"
+msgstr ""
+
+#: js/editor/conditions.js:238
+msgid "In a category or tag…"
+msgstr ""
+
+#: js/editor/conditions.js:242
+msgid "A child of the page…"
+msgstr ""
+
+#: js/editor/conditions.js:246
+msgid "Any archive"
+msgstr ""
+
+#: js/editor/conditions.js:250
+msgid "Search results"
+msgstr ""
+
+#: js/editor/conditions.js:254
+msgid "Page not found (404)"
+msgstr ""
+
+#: js/editor/conditions.js:273
+msgid "Post type"
+msgstr ""
+
+#: js/editor/conditions.js:274
+msgid "Any single item of this type. To target one particular page, use a URL path rule instead."
+msgstr ""
+
+#: js/editor/conditions.js:292
+msgid "Taxonomy"
+msgstr ""
+
+#. translators: %s: term slug.
+#: js/editor/conditions.js:339
+#, js-format
+msgid "%s (not on this site)"
+msgstr ""
+
+#: js/editor/conditions.js:359
+msgid "Slug"
+msgstr ""
+
+#: js/editor/conditions.js:375
+msgid "Parent page"
+msgstr ""
+
+#: js/editor/conditions.js:397
+msgid "Rule"
+msgstr ""
+
+#: js/editor/conditions.js:403
+msgid "Select rule…"
+msgstr ""
+
+#: js/editor/conditions.js:461
+msgid "A rule that was set outside this editor. It still applies, and is kept as it is."
+msgstr ""
+
+#: js/editor/conditions.js:494
+msgid "Operator"
+msgstr ""
+
+#: js/editor/conditions.js:513
+msgid "Path"
+msgstr ""
+
+#: js/editor/conditions.js:522
+msgid "Use * for any characters, for example /blog/* or /shop/*/reviews."
+msgstr ""
+
+#: js/editor/conditions.js:533
+msgid "Mobile"
+msgstr ""
+
+#: js/editor/conditions.js:534
+msgid "Tablet"
+msgstr ""
+
+#: js/editor/conditions.js:535
+msgid "Desktop"
+msgstr ""
+
+#: js/editor/conditions.js:557
+msgid "as"
+msgstr ""
+
+#: js/editor/conditions.js:561
+msgid "No roles chosen: shows to signed-out visitors only. Choosing roles widens it — the campaign then also shows to signed-in visitors who do not hold them."
+msgstr ""
+
+#: js/editor/conditions.js:565
+msgid "No roles chosen: any signed-in visitor. Roles are matched by their key, so a role chosen here must exist on the site the campaign runs on."
+msgstr ""
+
+#: js/editor/conditions.js:594
+msgid "Depends on each site’s content. Checked when you publish."
+msgstr ""
+
+#: js/editor/conditions.js:616
+msgid "and"
+msgstr ""
+
+#: js/editor/conditions.js:634
+msgid "And if"
+msgstr ""
+
+#: js/editor/conditions.js:636
+msgid "Show the campaign if"
+msgstr ""
+
+#: js/editor/conditions.js:638
+msgid "Or if"
+msgstr ""
+
+#: js/editor/conditions.js:644
+msgid "Remove rule"
+msgstr ""
+
+#: js/editor/conditions.js:722
+msgid "Everyone, on every page. Pick a rule to narrow it."
+msgstr ""
+
+#: js/editor/conditions.js:747
+msgid "A rule has no value yet, so it will be ignored — and with nothing left, this campaign would show on every page. Fill it in or remove it."
+msgstr ""
+
+#: js/editor/conditions.js:751
+msgid "A rule has no value yet, so it will be ignored. The campaign will show more widely than these rules say."
+msgstr ""
+
+#. translators: %d: rule set number.
+#: js/editor/conditions.js:766
+#, js-format
+msgid "Rule set %d"
+msgstr ""
+
+#: js/editor/conditions.js:771
+msgid "Remove rule set"
+msgstr ""
+
+#: js/editor/conditions.js:786
+msgid "Rule set"
+msgstr ""
+
+#: js/editor/conditions.js:821
+msgid "Add rule"
+msgstr ""
+
+#: js/editor/conditions.js:841
+msgid "This campaign is hidden where these rules match, and shown everywhere else."
+msgstr ""
+
+#: js/editor/index.js:209
+msgid "Review & publish"
+msgstr ""
+
+#. translators: %d: number of checks with errors.
+#: js/editor/index.js:213
+#, js-format
+msgid "%d to fix"
+msgstr ""
+
+#. translators: %d: how many people were emailed.
+#: js/editor/index.js:266
+#, js-format
+msgid "Asked %d person who can publish to take a look."
+msgstr ""
+
+#: js/editor/index.js:272
+msgid "Your request is on the record, but nobody on this site can publish yet."
+msgstr ""
+
+#: js/editor/index.js:282
+msgid "The request could not be sent."
+msgstr ""
+
+#: js/editor/index.js:302
+msgid "Publish requested"
+msgstr ""
+
+#: js/editor/index.js:303
+msgid "Request publish"
+msgstr ""
+
+#. translators: %d: version number.
+#: js/editor/index.js:343
+#, js-format
+msgid "Published as version %d. It is live on this site."
+msgstr ""
+
+#: js/editor/index.js:349
+msgid "Campaign updated."
+msgstr ""
+
+#: js/editor/index.js:367
+msgid "design"
+msgstr ""
+
+#: js/editor/index.js:368
+msgid "form fields"
+msgstr ""
+
+#: js/editor/index.js:369
+msgid "rules"
+msgstr ""
+
+#. translators: %d: live version number.
+#: js/editor/index.js:386
+#, js-format
+msgid "Live · v%d"
+msgstr ""
+
+#. translators: %d: version number.
+#: js/editor/index.js:391
+#, js-format
+msgid "Switched off · v%d"
+msgstr ""
+
+#. translators: 1: what is not live, such as "rules, design". 2: the live version number.
+#: js/editor/index.js:401
+#, js-format
+msgid "Not live yet: %1$s. Visitors see v%2$d."
+msgstr ""
+
+#. translators: %d: next version number.
+#: js/editor/index.js:410
+#, js-format
+msgid "Changes publish as v%d"
+msgstr ""
+
+#: js/editor/index.js:434
+msgid "Save the draft to start."
+msgstr ""
+
+#: js/editor/index.js:441
+msgid "Before you publish"
+msgstr ""
+
+#: js/editor/index.js:458
+msgid "A Manager or Administrator publishes campaigns."
+msgstr ""
+
+#: js/editor/index.js:478
+msgid "Publish to sites…"
+msgstr ""
+
+#: js/editor/index.js:480
+msgid "Publish new version"
+msgstr ""
+
+#: js/editor/index.js:494
+msgid "Sites, versions and activity"
+msgstr ""
+
+#: js/editor/index.js:521
+msgid "Unsaved changes are saved when you publish."
+msgstr ""
+
+#: js/editor/index.js:534
+msgid "Trigger class"
+msgstr ""
+
+#: js/editor/index.js:535
+msgid "Add this class to any button or link that should open the campaign."
+msgstr ""
+
+#: js/editor/index.js:544
+msgid "Shortcode"
+msgstr ""
+
+#: js/editor/index.js:545
+msgid "Or place it with the Campaign Bandit Inline block."
+msgstr ""
+
+#: js/editor/index.js:564
+#: js/editor/index.js:634
+msgid "On click"
+msgstr ""
+
+#: js/editor/index.js:571
+msgid "After a delay"
+msgstr ""
+
+#: js/editor/index.js:636
+msgid "Any element with the trigger class, the data-cbandit-open attribute, or a #cbandit- link opens it. Find the class in the Publish panel."
+msgstr ""
+
+#: js/editor/index.js:646
+msgid "After"
+msgstr ""
+
+#: js/editor/index.js:648
+msgid "Seconds"
+msgstr ""
+
+#: js/editor/index.js:686
+msgid "Modal: centred over the page. Inline: placed in content with the block or shortcode."
+msgstr ""
+
+#: js/editor/index.js:716
+msgid "Add one or more. Whichever happens first opens the campaign."
+msgstr ""
+
+#. translators: %s: trigger, such as "On click".
+#: js/editor/index.js:729
+#, js-format
+msgid "Remove “%s”"
+msgstr ""
+
+#: js/editor/index.js:738
+msgid "This campaign also opens in a way that was set outside this editor. It is kept as it is."
+msgstr ""
+
+#: js/editor/index.js:746
+msgid "Add a trigger"
+msgstr ""
+
+#: js/editor/index.js:756
+msgid "Add another trigger…"
+msgstr ""
+
+#: js/editor/index.js:760
+msgid "Select a trigger…"
+msgstr ""
+
+#: js/editor/index.js:787
+#: js/editor/index.js:794
+msgid "Goal"
+msgstr ""
+
+#: js/editor/index.js:788
+msgid "What counts as a conversion. Form: a form in the campaign is submitted. Button: a button marked \"Counts as the goal\" is clicked or tapped, including Call and Text us buttons."
+msgstr ""
+
+#: js/editor/index.js:799
+msgid "Form submitted"
+msgstr ""
+
+#: js/editor/index.js:806
+msgid "Button clicked"
+msgstr ""
+
+#: js/editor/index.js:817
+#: js/editor/index.js:826
+msgid "Offer"
+msgstr ""
+
+#: js/editor/index.js:818
+msgid "What it offers, such as “Free quote”. Campaigns with the same offer can hide each other after a sign-up."
+msgstr ""
+
+#: js/editor/index.js:828
+msgid "Free quote"
+msgstr ""
+
+#: js/editor/index.js:860
+msgid "Rules"
+msgstr ""
+
+#: js/editor/index.js:861
+msgid "Pages, URLs, devices and more. With no rules, the campaign can show to everyone, on every page."
+msgstr ""
+
+#: js/editor/index.js:873
+msgid "Page exclusions"
+msgstr ""
+
+#: js/editor/index.js:874
+msgid "The site’s default exclusions. The cart and checkout are added when WooCommerce is running. Turn off only if this campaign belongs on those pages."
+msgstr ""
+
+#: js/editor/index.js:880
+msgid "Never on the login and admin pages"
+msgstr ""
+
+#: js/editor/index.js:917
+msgid "Notifications"
+msgstr ""
+
+#: js/editor/index.js:921
+msgid "Email new leads to"
+msgstr ""
+
+#: js/editor/index.js:925
+msgid "The addresses in Settings"
+msgstr ""
+
+#: js/editor/index.js:932
+msgid "These addresses"
+msgstr ""
+
+#: js/editor/index.js:936
+msgid "Don't send"
+msgstr ""
+
+#: js/editor/index.js:946
+msgid "Addresses"
+msgstr ""
+
+#: js/editor/index.js:947
+msgid "One per line, up to 10."
+msgstr ""
+
+#: js/editor/index.js:958
+msgid "Applies from the next published version. On a hub, a site can have its own addresses on its Site page."
+msgstr ""
+
+#: js/editor/stage.js:42
+msgid "bottom right"
+msgstr ""
+
+#: js/editor/stage.js:43
+msgid "bottom left"
+msgstr ""
+
+#: js/editor/stage.js:44
+msgid "top right"
+msgstr ""
+
+#: js/editor/stage.js:45
+msgid "top left"
+msgstr ""
+
+#. translators: 1: width in pixels, 2: corner, such as "bottom right".
+#: js/editor/stage.js:51
+#, js-format
+msgid "Slide-in · %1$d px · %2$s corner"
+msgstr ""
+
+#: js/editor/stage.js:57
+msgid "Bar · full width · top of the page"
+msgstr ""
+
+#: js/editor/stage.js:58
+msgid "Bar · full width · bottom of the page"
+msgstr ""
+
+#: js/editor/stage.js:63
+msgid "Inline · placed in page content with the block or shortcode"
+msgstr ""
+
+#. translators: %d: width in pixels.
+#: js/editor/stage.js:70
+#, js-format
+msgid "Modal · up to %d px · shown over a page preview"
+msgstr ""
+
+#. translators: %d: seconds.
+#: js/editor/summary.js:32
+#, js-format
+msgid "after %d s"
+msgstr ""
+
+#: js/editor/summary.js:78
+msgid "everyone, on every page"
+msgstr ""
+
+#. translators: %d: number of rules.
+#: js/editor/summary.js:82
+#, js-format
+msgid "visitors matching %d rule"
+msgid_plural "visitors matching %d rules"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: audience phrase.
+#: js/editor/summary.js:93
+#, js-format
+msgid "everyone except %s"
+msgstr ""
+
+#: js/editor/summary.js:108
+msgid "every page view"
+msgstr ""
+
+#: js/editor/summary.js:111
+msgid "once per visit"
+msgstr ""
+
+#: js/editor/summary.js:115
+msgid "once a day"
+msgstr ""
+
+#. translators: %d: number of days (2 or more).
+#: js/editor/summary.js:119
+#, js-format
+msgid "once every %d day"
+msgid_plural "once every %d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: format, 2: audience.
+#: js/editor/summary.js:143
+#, js-format
+msgid "%1$s · shows where it is placed, to %2$s."
+msgstr ""
+
+#. translators: 1: format, 2: triggers, 3: audience, 4: frequency.
+#: js/editor/summary.js:154
+#, js-format
+msgid "%1$s · opens %2$s · for %3$s · at most %4$s."
+msgstr ""
+
+#: js/editor/summary.js:156
+msgid "(choose a trigger)"
+msgstr ""
+
+#: js/editor/ui.js:215
+msgid "Optional settings"
+msgstr ""
+
+#: js/editor/ui.js:277
+msgid "Copied"
+msgstr ""
+
+#: js/editor/ui.js:278
+msgid "Copy"
+msgstr ""
+
+#: js/blocks/choice/block.json
+msgctxt "block title"
+msgid "Choice field"
+msgstr ""
+
+#: js/blocks/choice/block.json
+msgctxt "block description"
+msgid "Single or multiple choice for a Campaign Bandit form."
+msgstr ""
+
+#: js/blocks/consent/block.json
+msgctxt "block title"
+msgid "Consent"
+msgstr ""
+
+#: js/blocks/consent/block.json
+msgctxt "block description"
+msgid "A consent checkbox. The exact text shown is stored with each lead."
+msgstr ""
+
+#: js/blocks/countdown/block.json
+msgctxt "block title"
+msgid "Countdown"
+msgstr ""
+
+#: js/blocks/countdown/block.json
+msgctxt "block description"
+msgid "Counts down to a fixed date and time in the site's timezone."
+msgstr ""
+
+#: js/blocks/date/block.json
+msgctxt "block title"
+msgid "Date field"
+msgstr ""
+
+#: js/blocks/date/block.json
+msgctxt "block description"
+msgid "A date field for a Campaign Bandit form, such as an event or pickup date."
+msgstr ""
+
+#: js/blocks/email/block.json
+msgctxt "block title"
+msgid "Email field"
+msgstr ""
+
+#: js/blocks/email/block.json
+msgctxt "block description"
+msgid "An email field for a Campaign Bandit form."
+msgstr ""
+
+#: js/blocks/form/block.json
+msgctxt "block title"
+msgid "Form"
+msgstr ""
+
+#: js/blocks/form/block.json
+msgctxt "block description"
+msgid "A lead form. Every lead form is a Campaign Bandit form, so leads reach their destinations."
+msgstr ""
+
+#: js/blocks/hidden/block.json
+msgctxt "block title"
+msgid "Hidden field"
+msgstr ""
+
+#: js/blocks/hidden/block.json
+msgctxt "block description"
+msgid "A value sent with every lead from this form, such as a lead source. Visitors don't see it."
+msgstr ""
+
+#: js/blocks/inline/block.json
+msgctxt "block title"
+msgid "Campaign Bandit Inline"
+msgstr ""
+
+#: js/blocks/inline/block.json
+msgctxt "block description"
+msgid "Places an inline campaign here. It shows to visitors it qualifies for."
+msgstr ""
+
+#: js/blocks/inline/block.json
+msgctxt "block keyword"
+msgid "campaign"
+msgstr ""
+
+#: js/blocks/inline/block.json
+msgctxt "block keyword"
+msgid "form"
+msgstr ""
+
+#: js/blocks/inline/block.json
+msgctxt "block keyword"
+msgid "lead"
+msgstr ""
+
+#: js/blocks/inline/block.json
+msgctxt "block keyword"
+msgid "signup"
+msgstr ""
+
+#: js/blocks/long-text/block.json
+msgctxt "block title"
+msgid "Long text field"
+msgstr ""
+
+#: js/blocks/long-text/block.json
+msgctxt "block description"
+msgid "A multi-line field for a Campaign Bandit form, such as a message."
+msgstr ""
+
+#: js/blocks/phone/block.json
+msgctxt "block title"
+msgid "Phone field"
+msgstr ""
+
+#: js/blocks/phone/block.json
+msgctxt "block description"
+msgid "A phone field for a Campaign Bandit form."
+msgstr ""
+
+#: js/blocks/success/block.json
+msgctxt "block title"
+msgid "Success screen"
+msgstr ""
+
+#: js/blocks/success/block.json
+msgctxt "block description"
+msgid "What visitors see after the form is sent. It replaces the blocks beside it: put it next to the form, for example in the same column."
+msgstr ""
+
+#: js/blocks/success/block.json
+msgctxt "block keyword"
+msgid "thank you"
+msgstr ""
+
+#: js/blocks/success/block.json
+msgctxt "block keyword"
+msgid "confirmation"
+msgstr ""
+
+#: js/blocks/success/block.json
+msgctxt "block keyword"
+msgid "after submit"
+msgstr ""
+
+#: js/blocks/text/block.json
+msgctxt "block title"
+msgid "Text field"
+msgstr ""
+
+#: js/blocks/text/block.json
+msgctxt "block description"
+msgid "A text field for a Campaign Bandit form."
+msgstr ""

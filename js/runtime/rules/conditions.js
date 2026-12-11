@@ -15,7 +15,9 @@ import { matchesParam } from './params.js';
  * @property {Object<string,string>} params  Effective URL parameters (BR-02).
  * @property {string}                device  mobile, tablet or desktop.
  * @property {string}                country Two-letter code or 'unknown'.
+ * @property {string}                region  ISO 3166-2 code such as 'US-FL', or 'unknown'.
  * @property {Object}                page    Page facts printed by the server.
+ * @property {Object}                visitor Visitor facts: { loggedIn, roles }.
  */
 
 /**
@@ -95,7 +97,7 @@ export function pathMatches( op, value, path ) {
  *
  * @param {Object} rule  Rule: type, op, value (and name for URL parameters).
  * @param {Facts}  facts Page view facts.
- * @return {{pass: boolean, unknownCountry?: boolean}} Result.
+ * @return {{pass: boolean, unknownCountry?: boolean, unknownPlace?: string}} Result.
  */
 export function evaluateRule( rule, facts ) {
 	const list = Array.isArray( rule.value ) ? rule.value : [ rule.value ];
@@ -115,11 +117,44 @@ export function evaluateRule( rule, facts ) {
 		case 'country': {
 			// `unknown` never matches either way (BR-05).
 			if ( ! facts.country || facts.country === 'unknown' ) {
-				return { pass: rule.op === 'is_not', unknownCountry: true };
+				return {
+					pass: rule.op === 'is_not',
+					unknownCountry: true,
+					unknownPlace: 'country',
+				};
 			}
 			const hit = list
 				.map( ( c ) => String( c ).toUpperCase() )
 				.includes( facts.country.toUpperCase() );
+			return { pass: rule.op === 'is_not' ? ! hit : hit };
+		}
+		case 'region': {
+			// Only a CDN ever answers this, so an unknown region is the ordinary case
+			// on most sites rather than the exception. It behaves as an unknown country
+			// does (BR-05): never matches "is", always matches "is not".
+			if ( ! facts.region || facts.region === 'unknown' ) {
+				return {
+					pass: rule.op === 'is_not',
+					unknownCountry: true,
+					unknownPlace: 'region',
+				};
+			}
+			const hit = list
+				.map( ( c ) => String( c ).toUpperCase() )
+				.includes( facts.region.toUpperCase() );
+			return { pass: rule.op === 'is_not' ? ! hit : hit };
+		}
+		case 'visitor': {
+			// "Visitor is logged in", narrowed by roles when the rule names any. No
+			// roles means any logged-in visitor, which is why an empty list is not
+			// treated as an empty rule here.
+			const visitor = facts.visitor || {};
+			const roles = list.filter( ( r ) => String( r ?? '' ).trim() );
+			const held = visitor.roles || [];
+			const hit =
+				Boolean( visitor.loggedIn ) &&
+				( roles.length === 0 ||
+					roles.some( ( r ) => held.includes( r ) ) );
 			return { pass: rule.op === 'is_not' ? ! hit : hit };
 		}
 		case 'condition':
@@ -147,6 +182,14 @@ export function describeRule( rule ) {
 			return `URL path ${ op } ${ value }`;
 		case 'condition':
 			return `Saved condition ${ rule.name || '' }`.trim();
+		case 'visitor': {
+			const state =
+				rule.op === 'is_not' ? 'is not logged in' : 'is logged in';
+			const roles = ( Array.isArray( rule.value ) ? rule.value : [] )
+				.filter( Boolean )
+				.join( ', ' );
+			return `Visitor ${ state }${ roles ? ` as ${ roles }` : '' }`;
+		}
 		default:
 			return `${
 				rule.type.charAt( 0 ).toUpperCase() + rule.type.slice( 1 )
@@ -159,16 +202,18 @@ export function describeRule( rule ) {
  *
  * @param {{logic: string, rules: Object[]}} group Group.
  * @param {Facts}                            facts Facts.
- * @return {{pass: boolean, failed: Object|null, unknownCountry: boolean}} Result.
+ * @return {{pass: boolean, failed: Object|null, unknownCountry: boolean, unknownPlace: string}} Result.
  */
 function evaluateGroup( group, facts ) {
 	const rules = group.rules || [];
 	let unknownCountry = false;
+	let unknownPlace = '';
 	let failed = null;
 	let anyPass = false;
 	for ( const rule of rules ) {
 		const result = evaluateRule( rule, facts );
 		unknownCountry = unknownCountry || Boolean( result.unknownCountry );
+		unknownPlace = unknownPlace || result.unknownPlace || '';
 		if ( result.pass ) {
 			anyPass = true;
 		} else if ( ! failed ) {
@@ -177,7 +222,7 @@ function evaluateGroup( group, facts ) {
 	}
 	const pass =
 		rules.length === 0 || ( group.logic === 'any' ? anyPass : ! failed );
-	return { pass, failed: pass ? null : failed, unknownCountry };
+	return { pass, failed: pass ? null : failed, unknownCountry, unknownPlace };
 }
 
 /**
@@ -203,12 +248,14 @@ export function evaluateCondition( condition, facts ) {
 			: results.some( ( r ) => r.pass );
 	const pass = condition.invert ? ! met : met;
 	const unknown = results.some( ( r ) => r.unknownCountry );
+	const unknownPlace =
+		results.find( ( r ) => r.unknownPlace )?.unknownPlace || 'country';
 
 	if ( pass ) {
 		return {
 			pass,
 			detail: unknown
-				? 'Conditions met (country unknown)'
+				? `Conditions met (${ unknownPlace } unknown)`
 				: 'Conditions met',
 		};
 	}
@@ -220,7 +267,7 @@ export function evaluateCondition( condition, facts ) {
 		? `Not met: ${ describeRule( firstFailed ) }`
 		: 'Conditions not met';
 	if ( unknown ) {
-		detail += ' (country unknown)';
+		detail += ` (${ unknownPlace } unknown)`;
 	}
 	return { pass, detail };
 }

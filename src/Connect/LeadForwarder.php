@@ -196,11 +196,11 @@ final class LeadForwarder {
 	 * @return array<string, mixed>
 	 */
 	public static function payload( array $lead ): array {
-		$decode = static function ( $json ) {
+		$decode  = static function ( $json ) {
 			$value = json_decode( (string) $json, true );
 			return is_array( $value ) ? $value : null;
 		};
-		return array(
+		$payload = array(
 			'uid'             => (string) $lead['uid'],
 			'campaign'        => (string) $lead['campaign_uid'],
 			'version'         => (int) $lead['version_number'],
@@ -220,8 +220,17 @@ final class LeadForwarder {
 			'is_test'         => (bool) $lead['is_test'],
 			// Local campaigns (BR-61): the hub stores these and never delivers them again.
 			'local'           => ! PackageApplier::is_hub_campaign( (string) $lead['campaign_uid'] ),
-			// Whether this site delivers its own campaigns' leads (it has Pro, BR-61).
-			'site_delivery'   => (bool) apply_filters( 'campaignbandit_delivery_enabled', false ),
 		);
+
+		/**
+		 * Filters what this site tells its hub about a lead. Whatever else runs on this
+		 * site states its own facts here: a site that delivers its own campaigns' leads
+		 * adds `site_delivery` (BR-61).
+		 *
+		 * @param array<string, mixed> $payload What is sent.
+		 * @param array<string, mixed> $lead    The stored lead.
+		 */
+		$filtered = apply_filters( 'campaignbandit_lead_forward_payload', $payload, $lead );
+		return is_array( $filtered ) ? $filtered : $payload;
 	}
 }

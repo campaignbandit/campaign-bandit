@@ -16,6 +16,13 @@ use RuntimeException;
 final class DeploymentRepository {
 
 	/**
+	 * Overrides read this request, by campaign ULID then site ID.
+	 *
+	 * @var array<string, array<int, array<string, mixed>>>
+	 */
+	private static array $overrides = array();
+
+	/**
 	 * Full table name.
 	 */
 	private function table(): string {
@@ -74,6 +81,33 @@ final class DeploymentRepository {
 	}
 
 	/**
+	 * The same, for many sites at once.
+	 *
+	 * A hub's overview wants every deployment on every site it manages. Asking site by
+	 * site costs one query per site, which is invisible on a hub with three and is 51
+	 * queries on a hub with fifty -- a cost that grows with exactly the thing an agency
+	 * buys more of.
+	 *
+	 * @param int[]    $site_ids Site IDs.
+	 * @param string[] $states   States to include.
+	 * @return Deployment[]
+	 */
+	public function on_sites( array $site_ids, array $states ): array {
+		global $wpdb;
+		$site_ids = array_values( array_unique( array_map( 'intval', $site_ids ) ) );
+		if ( array() === $site_ids || array() === $states ) {
+			return array();
+		}
+		$sites = implode( ', ', array_fill( 0, count( $site_ids ), '%d' ) );
+		$kinds = implode( ', ', array_fill( 0, count( $states ), '%s' ) );
+		$rows  = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare( "SELECT * FROM %i WHERE site_id IN ({$sites}) AND state IN ({$kinds}) ORDER BY id ASC", $this->table(), ...$site_ids, ...$states ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders only, one per site and state.
+			ARRAY_A
+		);
+		return array_map( array( self::class, 'from_row' ), is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
 	 * Give a new site the same live and paused deployments as another, with their per-site
 	 * settings: a copied site marked as staging (BR-34). Schedules are not copied.
 	 *
@@ -83,6 +117,9 @@ final class DeploymentRepository {
 	 */
 	public function copy_site( int $from, int $to ): int {
 		global $wpdb;
+		// Overrides are copied with the rows, for every campaign on that site, so
+		// anything read this request is now short of the new site.
+		self::forget_overrides();
 		return (int) $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->prepare(
 				'INSERT INTO %i (campaign_uid, site_id, version_id, version_number, state, overrides, destinations, shows_reset_at, published_at, updated_at)
@@ -133,12 +170,54 @@ final class DeploymentRepository {
 	 * @return array<string, mixed>|null
 	 */
 	public function overrides( string $campaign_uid, int $site_id ): ?array {
+		return $this->overrides_of( $campaign_uid )[ $site_id ] ?? null;
+	}
+
+	/**
+	 * Every site's overrides for one campaign, by site ID, in one query.
+	 *
+	 * The hub reads these one deployment at a time -- `SiteConditions::resolve()` is
+	 * called once per live deployment, and the overview calls that for all of them --
+	 * which was 800 single-row queries on a hub with 50 sites and 100 campaigns. Asking
+	 * per campaign instead makes it one query per campaign, and the answer is the same.
+	 *
+	 * Held for the request only, and dropped whenever this campaign's deployments change,
+	 * so a caller that writes an override and reads it back gets what it wrote.
+	 *
+	 * @param string $campaign_uid Campaign ULID.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function overrides_of( string $campaign_uid ): array {
+		if ( array_key_exists( $campaign_uid, self::$overrides ) ) {
+			return self::$overrides[ $campaign_uid ];
+		}
 		global $wpdb;
-		$json  = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$wpdb->prepare( 'SELECT overrides FROM %i WHERE campaign_uid = %s AND site_id = %d', $this->table(), $campaign_uid, $site_id )
+		$rows    = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare( 'SELECT site_id, overrides FROM %i WHERE campaign_uid = %s', $this->table(), $campaign_uid ),
+			ARRAY_A
 		);
-		$value = is_string( $json ) ? json_decode( $json, true ) : null;
-		return is_array( $value ) ? $value : null;
+		$by_site = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$value = is_string( $row['overrides'] ?? null ) ? json_decode( (string) $row['overrides'], true ) : null;
+			if ( is_array( $value ) ) {
+				$by_site[ (int) $row['site_id'] ] = $value;
+			}
+		}
+		self::$overrides[ $campaign_uid ] = $by_site;
+		return $by_site;
+	}
+
+	/**
+	 * Forget the overrides read for a campaign, or for every campaign.
+	 *
+	 * @param string|null $campaign_uid Campaign ULID, or null for all.
+	 */
+	public static function forget_overrides( ?string $campaign_uid = null ): void {
+		if ( null === $campaign_uid ) {
+			self::$overrides = array();
+			return;
+		}
+		unset( self::$overrides[ $campaign_uid ] );
 	}
 
 	/**
@@ -162,6 +241,7 @@ final class DeploymentRepository {
 				'site_id'      => $site_id,
 			)
 		);
+		self::forget_overrides( $campaign_uid );
 	}
 
 	/**

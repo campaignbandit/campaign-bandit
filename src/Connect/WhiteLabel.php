@@ -76,7 +76,7 @@ final class WhiteLabel {
 
 	/**
 	 * Store what a sync sent, or clear it when the hub sends nothing — so turning white
-	 * label off, or a plan that no longer includes it, puts a site back to its own
+	 * label off, or a hub that no longer offers it, puts a site back to its own
 	 * branding within one sync.
 	 *
 	 * @param mixed  $payload     The payload's `white_label` block, or null.
@@ -89,7 +89,7 @@ final class WhiteLabel {
 	/**
 	 * What a site should keep from a `white_label` block, or null to go back to its own
 	 * branding. Null covers every way a hub can say "not any more": the block missing,
-	 * the switch off, the plan no longer including it, or the name emptied.
+	 * the switch off, the hub no longer offering it, or the name emptied.
 	 *
 	 * WordPress-free, so the rule is unit-tested.
 	 *

@@ -390,19 +390,25 @@
 .cbandit-sites .button:not(.button-primary):not(.cbandit-button-delete),
 .cbandit-publish .button:not(.button-primary):not(.cbandit-button-delete),
 .cbandit-campaign .button:not(.button-primary):not(.cbandit-button-delete),
-.cbandit-connection .button:not(.button-primary):not(.cbandit-button-delete) {
+.cbandit-connection .button:not(.button-primary):not(.cbandit-button-delete),
+.cbandit-clients .button:not(.button-primary):not(.cbandit-button-delete) {
 	border-color: #8c8f94;
 	background: #fff;
 	color: #1d2327;
 }
 
 .cbandit-leads .button:not(.button-primary):not(.cbandit-button-delete):hover,
-.cbandit-dashboard .button:not(.button-primary):not(.cbandit-button-delete):hover,
-.cbandit-destinations .button:not(.button-primary):not(.cbandit-button-delete):hover,
+.cbandit-dashboard
+	.button:not(.button-primary):not(.cbandit-button-delete):hover,
+.cbandit-destinations
+	.button:not(.button-primary):not(.cbandit-button-delete):hover,
 .cbandit-sites .button:not(.button-primary):not(.cbandit-button-delete):hover,
 .cbandit-publish .button:not(.button-primary):not(.cbandit-button-delete):hover,
-.cbandit-campaign .button:not(.button-primary):not(.cbandit-button-delete):hover,
-.cbandit-connection .button:not(.button-primary):not(.cbandit-button-delete):hover {
+.cbandit-campaign
+	.button:not(.button-primary):not(.cbandit-button-delete):hover,
+.cbandit-connection
+	.button:not(.button-primary):not(.cbandit-button-delete):hover,
+.cbandit-clients .button:not(.button-primary):not(.cbandit-button-delete):hover {
 	border-color: #1d2327;
 	background: #f6f7f7;
 	color: #1d2327;
@@ -494,6 +500,17 @@
 .cbandit-stacked p,
 .cbandit-stacked fieldset {
 	margin: 0 0 14px;
+}
+
+/*
+ * A row that is one sentence rather than a stack of fields ("at most N campaigns per
+ * visitor, every D days"). Stacking those labels put each fragment on its own line and
+ * left the unit stranded under the number it belongs to.
+ */
+.cbandit-stacked .cbandit-sentence-row label {
+	display: inline;
+	margin-bottom: 0;
+	font-weight: 400;
 }
 
 .cbandit-stacked label,
@@ -612,7 +629,6 @@
 	color: #3c434a;
 }
 
-
 /* Sites (S2): seat usage under the title, staging tags, the pairing key. */
 .cbandit-seats {
 	margin: 4px 0 0;
@@ -631,8 +647,14 @@
 	vertical-align: 1px;
 }
 
+/*
+ * A disconnected site's row is quieter than the rest, not unreadable. #8c8f94 is
+ * WordPress's lightest grey and reaches only 3.0:1 on a striped row and 3.2:1 on a
+ * white one, where 13px text needs 4.5:1 (05 §6). #646970 is the grey WordPress uses
+ * for secondary text everywhere else, and the one `.cbandit-muted` already uses here.
+ */
 .cbandit-sites tr.cbandit-row-muted td {
-	color: #8c8f94;
+	color: #646970;
 }
 
 .cbandit-copy {
@@ -886,7 +908,10 @@ td.cbandit-stale {
 	flex: 1 1 auto;
 }
 
-.cbandit-overview .cbandit-split__aside > .cbandit-panel-card + .cbandit-panel-card {
+.cbandit-overview
+	.cbandit-split__aside
+	> .cbandit-panel-card
+	+ .cbandit-panel-card {
 	margin-top: 16px;
 }
 
@@ -1170,12 +1195,13 @@ td.cbandit-stale {
 	font-weight: 600;
 }
 
-.cbandit-figures {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 12px;
-}
-
+/*
+ * Written for S12's four figures, but the selector was never scoped, so it set the
+ * row for every screen using the class — and the dashboard has five when delivery is
+ * on, which left the fifth alone on a row of its own. The base rule above already
+ * fits as many as the width allows and stretches them, which is right for three,
+ * four and five alike, so only the narrow-screen rule is kept.
+ */
 @media (max-width: 1280px) {
 	.cbandit-figures {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1270,6 +1296,14 @@ td.cbandit-stale {
 	border-top: 2px dashed #c3c4c7;
 }
 
+.cbandit-chart__swatch.is-second {
+	border-top: 2px solid #8c8f94;
+}
+
+.cbandit-chart__key .cbandit-chart__swatch + * {
+	margin-right: 8px;
+}
+
 .cbandit-chart__plot {
 	position: relative;
 	height: 220px;
@@ -1302,6 +1336,30 @@ td.cbandit-stale {
 	stroke: #c3c4c7;
 	stroke-width: 1.5;
 	stroke-dasharray: 3 4;
+}
+
+/*
+ * A second measure, read against the axis on the right. Solid like the first, because
+ * it is a figure in its own right and not a shadow of the other one, and grey so the
+ * line the page is about stays the one in colour.
+ */
+.cbandit-chart__line.is-second {
+	stroke: #8c8f94;
+	stroke-width: 1.5;
+}
+
+/* Which line belongs to which side, said above the plot in each line's own colour. */
+.cbandit-chart__axes {
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 2px;
+	color: #8c8f94;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.cbandit-chart__axes .is-first {
+	color: #3858e9;
 }
 
 .cbandit-chart__marker {
@@ -1703,4 +1761,215 @@ td.cbandit-stale {
 .cbandit-settings__help p {
 	margin-top: 0;
 	color: #50575e;
+}
+
+/*
+ * A client's page (S14). The head puts the name and what it holds on the left and the
+ * two things worth starting on the right, rather than WordPress's inline title with
+ * small links trailing after it: this page is read, and the name is what people are
+ * looking for first.
+ */
+.cbandit-client-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 24px;
+	align-items: flex-start;
+	justify-content: space-between;
+	margin: 0 0 4px;
+}
+
+.cbandit-client-head__who {
+	flex: 1 1 320px;
+	min-width: 0;
+}
+
+.cbandit-client-head__who > p {
+	margin: 4px 0 0;
+}
+
+.cbandit-client-head__name {
+	margin: 0;
+	padding: 0;
+	font-size: 23px;
+	font-weight: 400;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+}
+
+.cbandit-client-head__actions {
+	flex: 0 0 auto;
+	display: flex;
+	gap: 8px;
+	margin: 4px 0 0;
+}
+
+/* What is wrong, and how many of it there is. */
+.cbandit-attention h2 {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.cbandit-attention__count {
+	display: inline-block;
+	min-width: 20px;
+	padding: 0 6px;
+	border-radius: 10px;
+	background: #f0f0f1;
+	color: #50575e;
+	font-size: 12px;
+	font-weight: 400;
+	text-align: center;
+}
+
+.cbandit-attention ul {
+	margin: 0;
+}
+
+/*
+ * The panel beside it: a row per thing, a line between rows, and each row's own action
+ * on the right of its label. Lines rather than boxes, because the panel is already a
+ * box and a box inside a box reads as two things.
+ */
+.cbandit-client-panel__row {
+	margin-top: 14px;
+	padding-top: 14px;
+	border-top: 1px solid #f0f0f1;
+}
+
+.cbandit-client-panel__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	align-items: baseline;
+	justify-content: space-between;
+}
+
+.cbandit-client-panel__head details[open] {
+	flex: 1 0 100%;
+}
+
+.cbandit-client-panel__head h3 {
+	margin: 0;
+	color: #50575e;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.cbandit-client-panel__head a {
+	flex: 0 0 auto;
+	font-size: 13px;
+}
+
+.cbandit-client-panel__value {
+	margin: 4px 0 0;
+	overflow-wrap: anywhere;
+}
+
+.cbandit-client-panel__row .cbandit-muted {
+	margin: 2px 0 0;
+	font-size: 12px;
+}
+
+.cbandit-client-panel__row summary {
+	cursor: pointer;
+	color: #2271b1;
+	font-size: 13px;
+}
+
+.cbandit-client-panel__row .cbandit-inline-form {
+	display: flex;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.cbandit-client-panel__row .cbandit-inline-form input[type="text"] {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+/* A switch and its Save on one line. The Save is grey through the secondary-button rule
+   above, like every other screen's. */
+.cbandit-client-panel__switch {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+	margin-top: 6px;
+}
+
+.cbandit-client-panel__switch label {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+}
+
+.cbandit-client-panel__switch input[type="checkbox"] {
+	margin: 0;
+}
+
+.cbandit-client-panel__row--danger .cbandit-client-panel__value,
+.cbandit-client-panel__row--danger .button-link.delete {
+	color: #b32d2e;
+}
+
+.cbandit-client-panel__row--danger .cbandit-client-panel__value {
+	margin: 0;
+}
+
+/*
+ * The site that stopped syncing is the row somebody opened this page for, so it keeps
+ * the same tint its chip has rather than waiting to be found among the others.
+ */
+.cbandit-row-attention > td {
+	background: #fcf9e8;
+}
+
+.cbandit-version {
+	background: none;
+	padding: 0;
+	font-size: 12px;
+}
+
+/* This table is read rather than hovered over, so its row actions are simply there. */
+.cbandit-client-sites .row-actions {
+	position: static;
+	padding: 2px 0 0;
+	left: auto;
+}
+
+/* Adding a client, above the list it joins. */
+.cbandit-add-client {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	margin: 0 0 12px;
+}
+
+.cbandit-add-client label {
+	font-weight: 600;
+}
+
+/* A client with nothing in it yet: a way forward, not a row of noughts. */
+.cbandit-client-empty h2 {
+	margin-top: 0;
+}
+
+.cbandit-client-empty p:last-child {
+	margin-bottom: 0;
+}
+
+/* Whose leads the list is showing, above it. */
+.cbandit-leads-scope {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	align-items: baseline;
+	margin: 0 0 12px;
+	padding: 8px 12px;
+	border-left: 3px solid #3858e9;
+	background: #fff;
 }

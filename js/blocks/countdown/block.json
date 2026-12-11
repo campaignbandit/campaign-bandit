@@ -1,0 +1,35 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "campaign-bandit/countdown",
+	"title": "Countdown",
+	"category": "campaign-bandit",
+	"icon": "clock",
+	"description": "Counts down to a fixed date and time in the site's timezone.",
+	"textdomain": "campaign-bandit",
+	"attributes": {
+		"deadline": {
+			"type": "string",
+			"default": ""
+		},
+		"atZero": {
+			"type": "string",
+			"enum": [ "hide", "end" ],
+			"default": "hide"
+		},
+		"boxed": {
+			"type": "boolean",
+			"default": false
+		},
+		"label": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"reusable": false
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css"
+}

@@ -12,6 +12,7 @@ namespace CampaignBandit\Leads;
 
 use CampaignBandit\Audit\AuditLog;
 use CampaignBandit\Campaign\CampaignService;
+use CampaignBandit\Connect\PackageApplier;
 use CampaignBandit\Forms\FormSchema;
 use CampaignBandit\Publishing\VersionRepository;
 use DateTimeZone;
@@ -123,11 +124,16 @@ final class LeadManager {
 	/**
 	 * A campaign's name, or '' when it no longer exists.
 	 *
+	 * On a connected site a lead can belong to a campaign the hub wrote, which has no
+	 * post here. The site knows its name from the package, so ask there before calling
+	 * a campaign that is still running deleted.
+	 *
 	 * @param string $uid Campaign ULID.
 	 */
 	public function campaign_name( string $uid ): string {
 		if ( ! isset( $this->names[ $uid ] ) ) {
-			$this->names[ $uid ] = $this->campaigns->get( $uid )->name ?? '';
+			$name                = (string) ( $this->campaigns->get( $uid )->name ?? '' );
+			$this->names[ $uid ] = '' !== $name ? $name : PackageApplier::name( $uid );
 		}
 		return $this->names[ $uid ];
 	}

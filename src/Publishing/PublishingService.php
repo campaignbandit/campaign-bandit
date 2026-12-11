@@ -16,7 +16,6 @@ use CampaignBandit\Campaign\CampaignPostType;
 use CampaignBandit\Campaign\CampaignService;
 use CampaignBandit\Campaign\CampaignSettings;
 use CampaignBandit\Conditions\SavedConditions;
-use CampaignBandit\Conditions\SavedConditionStore;
 use CampaignBandit\Campaign\PrePublishChecks;
 use CampaignBandit\Forms\FormSchema;
 use CampaignBandit\Security\Capabilities;
@@ -51,17 +50,29 @@ final class PublishingService {
 	/**
 	 * Publish the campaign's draft as its next version, live on this install.
 	 *
-	 * @param string $uid            Campaign ULID.
-	 * @param bool   $reset_shows    "Show again to visitors who already saw it" (BR-11).
-	 * @param string $change_summary What changed, for the version history (FR-40).
-	 * @param string $channel        Audit channel.
+	 * @param string               $uid            Campaign ULID.
+	 * @param bool                 $reset_shows    "Show again to visitors who already saw it" (BR-11).
+	 * @param string               $change_summary What changed, for the version history (FR-40).
+	 * @param string               $channel        Audit channel.
+	 * @param array<string, mixed> $mark           Extra audit details, such as an unattended change.
 	 * @return Deployment|WP_Error
 	 */
-	public function publish( string $uid, bool $reset_shows = false, string $change_summary = '', string $channel = AuditLog::CHANNEL_SCREEN ) {
+	public function publish( string $uid, bool $reset_shows = false, string $change_summary = '', string $channel = AuditLog::CHANNEL_SCREEN, array $mark = array() ) {
 		$version = $this->create_version( $uid, $change_summary );
 		if ( $version instanceof WP_Error ) {
 			return $version;
 		}
+		// What this is replacing, read before `deploy()` overwrites it (decision 0049).
+		// A single install has one site and no overrides -- those are a hub's per-site
+		// settings (BR-21, BR-22), and `SiteOverrideService` has none for site 0.
+		$was    = $this->deployments->find( $uid, 0 );
+		$before = array(
+			BeforeState::site(
+				0,
+				null !== $was && Deployment::REMOVED !== $was->state ? $was->version_number : null
+			),
+		);
+
 		try {
 			$deployment = $this->deployments->deploy( $version, 0, $reset_shows );
 		} catch ( RuntimeException $e ) {
@@ -73,9 +84,13 @@ final class PublishingService {
 			'campaign',
 			$uid,
 			$channel,
-			array(
-				'version'     => $version->number,
-				'reset_shows' => $reset_shows,
+			array_merge(
+				array(
+					'version'        => $version->number,
+					'reset_shows'    => $reset_shows,
+					BeforeState::KEY => $before,
+				),
+				$mark
 			)
 		);
 		do_action( 'campaignbandit_deployments_changed' );
@@ -102,9 +117,9 @@ final class PublishingService {
 		}
 
 		/**
-		 * Filters whether a new version may be made now. The add-on refuses while a
-		 * licence has run out (BR-60): what is live keeps running, and rollback, pause
-		 * and resume still work, because none of those is a new version.
+		 * Filters whether a new version may be made now. Whatever refuses says why
+		 * (BR-60): what is live keeps running, and rollback, pause and resume still
+		 * work, because none of those is a new version.
 		 *
 		 * @param WP_Error|null $refusal Why not, or null to go ahead.
 		 * @param string        $uid     Campaign ULID.
@@ -169,7 +184,7 @@ final class PublishingService {
 	}
 
 	/**
-	 * Switch a live campaign off on this install (Free) or pause it (Pro and above).
+	 * Switch a live campaign off on this install, or pause it where a hub runs it.
 	 *
 	 * @param string $uid     Campaign ULID.
 	 * @param string $channel Audit channel.
@@ -241,7 +256,14 @@ final class PublishingService {
 		if ( array() === SavedConditions::ids( $condition ) ) {
 			return $settings;
 		}
-		$array['condition'] = SavedConditions::refresh( $condition, ( new SavedConditionStore() )->library() );
+		/**
+		 * Filters a campaign's condition so saved conditions are stored as their rules
+		 * (BR-20, decision 0037). The add-on owns the library and answers this; without
+		 * it there are no saved conditions to refresh and the condition is unchanged.
+		 *
+		 * @param array<string, mixed> $condition The condition as the draft holds it.
+		 */
+		$array['condition'] = (array) apply_filters( 'campaignbandit_refresh_saved_conditions', $condition );
 		return new CampaignSettings( $array );
 	}
 
@@ -271,7 +293,7 @@ final class PublishingService {
 	private static function check_message( string $id, string $fallback, array $args = array() ): string {
 		return match ( (string) preg_replace( '/-\d+$/', '', $id ) ) {
 			'empty'               => __( 'Add some content.', 'campaign-bandit' ),
-			'no_trigger'          => __( 'Choose a trigger, such as on click, after a delay or on scroll.', 'campaign-bandit' ),
+			'no_trigger'          => __( 'Choose a trigger, such as on click or after a delay.', 'campaign-bandit' ),
 			/* translators: 1: image file name, 2: size in KB. */
 			'image_heavy'         => sprintf( __( 'Image %1$s is %2$s KB. Keep each image under 200 KB, so the page stays fast.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), number_format_i18n( (int) ( $args[1] ?? 0 ) ) ),
 			/* translators: %s: size in KB. */

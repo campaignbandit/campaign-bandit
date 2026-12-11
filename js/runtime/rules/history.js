@@ -98,3 +98,41 @@ export function evaluateSuppression(
 	}
 	return { pass: true, detail: 'Not suppressed' };
 }
+
+/**
+ * The visit-wide limit (BR-77): how many different interruptive campaigns this visitor
+ * may be shown on this site within the window.
+ *
+ * It counts campaigns, not shows, so a campaign that has already interrupted inside the
+ * window is one of the N and is never blocked by the limit it is already counted in —
+ * its own cap (BR-11) decides whether it shows again.
+ *
+ * @param {{max: number, days: number}|null|undefined} limit         The site's limit, or none.
+ * @param {string}                                     campaign      The campaign being considered.
+ * @param {Object<string, number>}                     interruptions When each campaign last interrupted.
+ * @param {number}                                     now           Current time (ms).
+ * @return {{pass: boolean, detail: string}} Result.
+ */
+export function evaluateVisitLimit( limit, campaign, interruptions, now ) {
+	const max = Number( limit?.max ) || 0;
+	if ( max < 1 ) {
+		return { pass: true, detail: 'No site limit' };
+	}
+	const days = Number( limit.days ) || 7;
+	const since = now - days * DAY_MS;
+	const counted = Object.keys( interruptions || {} ).filter(
+		( id ) => interruptions[ id ] >= since
+	);
+	if ( counted.includes( campaign ) ) {
+		return {
+			pass: true,
+			detail: `Already one of the ${ max } in the last ${ days } days`,
+		};
+	}
+	return counted.length >= max
+		? { pass: false, detail: 'Site limit reached' }
+		: {
+				pass: true,
+				detail: `${ counted.length } of ${ max } in the last ${ days } days`,
+			};
+}

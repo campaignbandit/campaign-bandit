@@ -1,7 +1,7 @@
 <?php
 /**
  * The standalone dashboard (S10, FR-60): figures, live campaigns, the first-run
- * checklist and what the next plan adds. Free shows views and leads only.
+ * checklist and the panel that says what the separate add-on adds.
  *
  * @package CampaignBandit
  */
@@ -9,8 +9,8 @@
 namespace CampaignBandit\Admin;
 
 use CampaignBandit\Campaign\CampaignPostType;
+use CampaignBandit\Connect\WhiteLabel;
 use CampaignBandit\Dashboard\DashboardService;
-use CampaignBandit\Licensing\Plan;
 use CampaignBandit\Plugin;
 use CampaignBandit\Publishing\Deployment;
 use CampaignBandit\Security\Capabilities;
@@ -45,7 +45,7 @@ final class DashboardScreen {
 		if ( false !== $hook ) {
 			add_action(
 				'load-' . $hook,
-				static fn () => wp_enqueue_style( 'campaign-bandit-admin', plugins_url( 'assets/admin.css', CAMPAIGNBANDIT_FILE ), array(), CAMPAIGNBANDIT_VERSION )
+				static fn () => AdminStyle::enqueue()
 			);
 		}
 	}
@@ -91,8 +91,10 @@ final class DashboardScreen {
 				if ( $leads ) {
 					self::figure( __( 'Leads, last 7 days', 'campaign-bandit' ), $figures['leads'], LeadsScreen::url() );
 				}
-				if ( $leads && LeadsScreen::delivery_enabled() ) {
-					$reached = $service->reached();
+				// Shown when leads were sent somewhere in these 7 days, and not otherwise:
+				// with none, there is no "of" to report (decision 0055).
+				$reached = $leads ? $service->reached() : array( 'total' => 0 );
+				if ( $reached['total'] > 0 ) {
 					self::figure(
 						__( 'Reached destination', 'campaign-bandit' ),
 						$reached['delivered'],
@@ -109,7 +111,7 @@ final class DashboardScreen {
 				?>
 			</ul>
 
-			<h2><?php esc_html_e( 'Live campaigns', 'campaign-bandit' ); ?></h2>
+			<h2><?php esc_html_e( 'Campaigns on this site', 'campaign-bandit' ); ?></h2>
 			<?php self::render_table( $campaigns, $leads ); ?>
 
 			<?php UpgradePanel::render(); ?>
@@ -226,6 +228,22 @@ final class DashboardScreen {
 						<td>
 							<?php if ( $row['post_id'] > 0 ) : ?>
 								<a class="row-title" href="<?php echo esc_url( CampaignScreen::url( (string) $row['uid'] ) ); ?>"><?php echo esc_html( '' !== $row['name'] ? (string) $row['name'] : __( '(no title)', 'campaign-bandit' ) ); ?></a>
+							<?php elseif ( '' !== $row['name'] ) : ?>
+								<?php
+								// The hub's, so there is nothing to open here. Say whose it
+								// is rather than leave a live campaign looking unexplained.
+								echo esc_html( (string) $row['name'] );
+								?>
+								<span class="cbandit-muted">
+									<?php
+									echo esc_html(
+										WhiteLabel::active()
+											/* translators: %s: the agency's name. */
+											? sprintf( __( '· managed by %s', 'campaign-bandit' ), WhiteLabel::name() )
+											: __( '· managed on the hub', 'campaign-bandit' )
+									);
+									?>
+								</span>
 							<?php else : ?>
 								<?php esc_html_e( '(deleted campaign)', 'campaign-bandit' ); ?>
 							<?php endif; ?>
@@ -253,11 +271,8 @@ final class DashboardScreen {
 						</td>
 						<td>
 							<?php
-							printf(
-								'<span class="cbandit-status cbandit-status--%1$s">%2$s</span>',
-								esc_attr( Deployment::LIVE === $row['state'] ? 'good' : 'attention' ),
-								esc_html( Deployment::LIVE === $row['state'] ? __( 'Live', 'campaign-bandit' ) : __( 'Switched off', 'campaign-bandit' ) )
-							);
+							// The same chip the Campaigns list and the campaign's own page show.
+							echo StatusChip::html( (string) $row['running'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in html().
 							?>
 						</td>
 					</tr>

@@ -8,9 +8,10 @@
 
 namespace CampaignBandit\Admin;
 
+use CampaignBandit\Site\ModeStore;
+use CampaignBandit\Site\SiteMode;
 use CampaignBandit\Audit\AuditLog;
 use CampaignBandit\Campaign\CampaignPostType;
-use CampaignBandit\Campaign\CampaignSettings;
 use CampaignBandit\Leads\Retention;
 use CampaignBandit\Notifications\LeadEmailRules;
 use CampaignBandit\Notifications\LeadNotifier;
@@ -19,14 +20,12 @@ use CampaignBandit\Security\Capabilities;
 use CampaignBandit\Settings\AnalyticsSettings;
 use CampaignBandit\Geo\CountryDatabase;
 use CampaignBandit\Geo\CountryHeaders;
+use CampaignBandit\Geo\RequestHeaders;
 use CampaignBandit\Settings\ConsentSettings;
 use CampaignBandit\Settings\CountrySettings;
 use CampaignBandit\Settings\DataSettings;
 use CampaignBandit\Settings\LeadEmailSettings;
-use CampaignBandit\Settings\NotificationSettings;
-use CampaignBandit\Settings\VisitorSettings;
 use CampaignBandit\Security\RoleAssignments;
-use CampaignBandit\Licensing\Plan;
 use CampaignBandit\Package\PackageWriter;
 use WP_Error;
 
@@ -72,19 +71,35 @@ final class SettingsScreen {
 		if ( false !== $hook ) {
 			add_action(
 				'load-' . $hook,
-				static fn () => wp_enqueue_style( 'campaign-bandit-admin', plugins_url( 'assets/admin.css', CAMPAIGNBANDIT_FILE ), array(), CAMPAIGNBANDIT_VERSION )
+				static function (): void {
+					// An old bookmark, or an email sent before the audit log had its own
+					// screen. Here, before the page starts, because a redirect cannot be
+					// sent once anything has been printed.
+					if ( AuditLogScreen::is_old_url() ) {
+						wp_safe_redirect( AuditLogScreen::url( AuditLogScreen::carried() ) );
+						exit;
+					}
+					AdminStyle::enqueue();
+				}
 			);
 		}
 	}
 
 	/**
 	 * The screen URL.
+	 *
+	 * @param array<string, string> $state A result to report when the screen opens, such
+	 *                                     as `cbandit_message`. It is view state, so it
+	 *                                     carries the nonce that lets it be read back.
 	 */
-	public static function url(): string {
+	public static function url( array $state = array() ): string {
 		return add_query_arg(
-			array(
-				'post_type' => CampaignPostType::POST_TYPE,
-				'page'      => self::SLUG,
+			array_merge(
+				array(
+					'post_type' => CampaignPostType::POST_TYPE,
+					'page'      => self::SLUG,
+				),
+				array_map( 'rawurlencode', ViewState::args( $state ) )
 			),
 			admin_url( 'edit.php' )
 		);
@@ -216,44 +231,10 @@ final class SettingsScreen {
 			'campaignbandit_visitors',
 			__( 'Visitors', 'campaign-bandit' ),
 			static function (): void {
-				echo '<p>' . esc_html__( 'What a new campaign starts with, and the pages every campaign stays off. A campaign that sets its own keeps it.', 'campaign-bandit' ) . '</p>';
+				echo '<p>' . esc_html__( 'Where a visitor’s country comes from, and the pages every campaign stays off.', 'campaign-bandit' ) . '</p>';
 			},
 			self::SLUG
 		);
-		if ( Plan::current()->includes( Plan::Pro ) ) {
-			add_settings_field(
-				VisitorSettings::OPTION_FREQUENCY_TYPE,
-				__( 'Show a campaign', 'campaign-bandit' ),
-				array( self::class, 'field_frequency' ),
-				self::SLUG,
-				'campaignbandit_visitors'
-			);
-			add_settings_field(
-				VisitorSettings::OPTION_DISMISS_DAYS,
-				__( 'After someone closes it', 'campaign-bandit' ),
-				array( self::class, 'field_dismiss' ),
-				self::SLUG,
-				'campaignbandit_visitors',
-				array( 'label_for' => VisitorSettings::OPTION_DISMISS_DAYS )
-			);
-			add_settings_field(
-				VisitorSettings::OPTION_SUPPRESS,
-				__( 'After someone converts', 'campaign-bandit' ),
-				array( self::class, 'field_suppress' ),
-				self::SLUG,
-				'campaignbandit_visitors'
-			);
-		} else {
-			add_settings_field(
-				'campaignbandit_frequency_free',
-				__( 'Show a campaign', 'campaign-bandit' ),
-				static function (): void {
-					echo '<p class="description">' . esc_html__( 'Once every 7 days to the same visitor, and for 30 days after they close it. Pro lets each campaign set its own.', 'campaign-bandit' ) . '</p>';
-				},
-				self::SLUG,
-				'campaignbandit_visitors'
-			);
-		}//end if
 		add_settings_field(
 			CountrySettings::OPTION,
 			__( 'Country comes from', 'campaign-bandit' ),
@@ -269,8 +250,6 @@ final class SettingsScreen {
 			'campaignbandit_visitors',
 			array( 'label_for' => PackageWriter::OPTION_DEFAULTS )
 		);
-
-		self::notification_settings();
 
 		add_settings_section(
 			'campaignbandit_data',
@@ -302,7 +281,7 @@ final class SettingsScreen {
 	 */
 	public static function section_new_leads(): void {
 		echo '<p>' . esc_html__( 'An email to these addresses each time a lead arrives. Campaigns can send to their own addresses instead, in the editor\'s Notifications panel.', 'campaign-bandit' ) . '</p>';
-		$result = isset( $_GET['lead_email_test'] ) ? sanitize_key( $_GET['lead_email_test'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		$result = ViewState::key( 'lead_email_test' );
 		if ( 'sent' === $result ) {
 			echo '<p><span class="cbandit-status cbandit-status--good">' . esc_html__( 'Test email sent', 'campaign-bandit' ) . '</span></p>';
 		} elseif ( 'no_addresses' === $result ) {
@@ -365,8 +344,7 @@ final class SettingsScreen {
 	public static function field_country(): void {
 		$name    = CountrySettings::OPTION;
 		$current = CountrySettings::mode();
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- CountryHeaders validates every value.
-		$header  = CountryHeaders::from( wp_unslash( $_SERVER ) );
+		$header  = CountryHeaders::from( RequestHeaders::current() );
 		$status  = CountryDatabase::status();
 		$choices = array(
 			CountrySettings::HEADERS  => __( 'Your host or CDN, when it sends one', 'campaign-bandit' ),
@@ -502,7 +480,7 @@ final class SettingsScreen {
 		if ( is_wp_error( $result ) && 'campaignbandit_no_addresses' === $result->get_error_code() ) {
 			$state = 'no_addresses';
 		}
-		wp_safe_redirect( add_query_arg( 'lead_email_test', $state, self::url() ) );
+		wp_safe_redirect( self::url( array( 'lead_email_test' => $state ) ) );
 		exit;
 	}
 
@@ -555,21 +533,16 @@ final class SettingsScreen {
 			wp_die( esc_html__( 'You are not allowed to change Campaign Bandit settings.', 'campaign-bandit' ), 403 );
 		}
 		?>
-		<?php $tab = isset( $_GET['tab'] ) && 'audit' === $_GET['tab'] ? 'audit' : 'settings'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view. ?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Settings', 'campaign-bandit' ); ?></h1>
 			<nav class="nav-tab-wrapper cbandit-tabs" aria-label="<?php esc_attr_e( 'Settings sections', 'campaign-bandit' ); ?>">
-				<a class="nav-tab<?php echo 'settings' === $tab ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( self::url() ); ?>"<?php echo 'settings' === $tab ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'General', 'campaign-bandit' ); ?></a>
-				<a class="nav-tab<?php echo 'audit' === $tab ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( 'tab', 'audit', self::url() ) ); ?>"<?php echo 'audit' === $tab ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Audit log', 'campaign-bandit' ); ?></a>
+				<a class="nav-tab nav-tab-active" href="<?php echo esc_url( self::url() ); ?>" aria-current="page"><?php esc_html_e( 'General', 'campaign-bandit' ); ?></a>
+				<a class="nav-tab" href="<?php echo esc_url( AuditLogScreen::url() ); ?>"><?php esc_html_e( 'Audit log', 'campaign-bandit' ); ?></a>
 			</nav>
-			<?php if ( 'audit' === $tab ) : ?>
-				<?php AuditLogView::render(); ?>
-			<?php else : ?>
-				<?php settings_errors(); ?>
+			<?php settings_errors(); ?>
 				<?php
 				// A role change posts on its own and comes back with its result (BR-70).
-				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only; the change itself checked its nonce.
-				$notice = isset( $_GET['cbandit_message'] ) ? sanitize_text_field( wp_unslash( $_GET['cbandit_message'] ) ) : '';
+				$notice = ViewState::text( 'cbandit_message' );
 				if ( '' !== $notice ) {
 					echo '<div class="notice notice-info is-dismissible"><p>' . esc_html( $notice ) . '</p></div>';
 				}
@@ -609,52 +582,15 @@ final class SettingsScreen {
 						<?php self::render_help(); ?>
 					</div>
 				</div>
-			<?php endif; ?>
 		</div>
 		<?php
 	}
 
 	/**
-	 * Register the Visitors settings (S8): the defaults a new campaign starts with, and
-	 * the paths every campaign stays off (BR-01).
+	 * Register the Visitors setting this plugin holds (S8): the paths every campaign
+	 * stays off (BR-01).
 	 */
 	private static function visitor_settings(): void {
-		register_setting(
-			self::GROUP,
-			VisitorSettings::OPTION_FREQUENCY_TYPE,
-			array(
-				'type'              => 'string',
-				'default'           => 'every_n_days',
-				'sanitize_callback' => static fn ( $value ): string => in_array( (string) $value, CampaignSettings::FREQUENCIES, true ) ? (string) $value : 'every_n_days',
-			)
-		);
-		register_setting(
-			self::GROUP,
-			VisitorSettings::OPTION_FREQUENCY_DAYS,
-			array(
-				'type'              => 'integer',
-				'default'           => 7,
-				'sanitize_callback' => static fn ( $value ): int => VisitorSettings::clamp( $value, 1, 365, 7 ),
-			)
-		);
-		register_setting(
-			self::GROUP,
-			VisitorSettings::OPTION_DISMISS_DAYS,
-			array(
-				'type'              => 'integer',
-				'default'           => 30,
-				'sanitize_callback' => static fn ( $value ): int => VisitorSettings::clamp( $value, 0, 365, 30 ),
-			)
-		);
-		register_setting(
-			self::GROUP,
-			VisitorSettings::OPTION_SUPPRESS,
-			array(
-				'type'              => 'string',
-				'default'           => '1',
-				'sanitize_callback' => static fn ( $value ): string => '1' === (string) $value ? '1' : '0',
-			)
-		);
 		register_setting(
 			self::GROUP,
 			PackageWriter::OPTION_DEFAULTS,
@@ -662,51 +598,6 @@ final class SettingsScreen {
 				'type'              => 'array',
 				'sanitize_callback' => array( self::class, 'clean_excludes' ),
 			)
-		);
-	}
-
-	/**
-	 * Register the Notifications settings (S8, BR-31).
-	 */
-	private static function notification_settings(): void {
-		register_setting(
-			self::GROUP,
-			NotificationSettings::OPTION_TO,
-			array(
-				'type'              => 'array',
-				'sanitize_callback' => array( LeadEmailRules::class, 'addresses' ),
-			)
-		);
-		register_setting(
-			self::GROUP,
-			NotificationSettings::OPTION_EVENTS,
-			array(
-				'type'              => 'array',
-				'sanitize_callback' => array( NotificationSettings::class, 'clean' ),
-			)
-		);
-		add_settings_section(
-			'campaignbandit_notifications',
-			__( 'Notifications', 'campaign-bandit' ),
-			static function (): void {
-				echo '<p>' . esc_html__( 'Emails about Campaign Bandit itself, for whoever keeps it running. New-lead emails are set under New leads.', 'campaign-bandit' ) . '</p>';
-			},
-			self::SLUG
-		);
-		add_settings_field(
-			NotificationSettings::OPTION_TO,
-			__( 'Send to', 'campaign-bandit' ),
-			array( self::class, 'field_notify_to' ),
-			self::SLUG,
-			'campaignbandit_notifications',
-			array( 'label_for' => NotificationSettings::OPTION_TO )
-		);
-		add_settings_field(
-			NotificationSettings::OPTION_EVENTS,
-			__( 'Email me about', 'campaign-bandit' ),
-			array( self::class, 'field_notify_events' ),
-			self::SLUG,
-			'campaignbandit_notifications'
 		);
 	}
 
@@ -734,77 +625,18 @@ final class SettingsScreen {
 		?>
 		<aside class="cbandit-card cbandit-settings__help" aria-labelledby="cbandit-settings-help-title">
 			<h2 id="cbandit-settings-help-title"><?php esc_html_e( 'About these settings', 'campaign-bandit' ); ?></h2>
-			<p><?php esc_html_e( 'These apply to this site. A campaign that sets its own keeps it: nothing here changes a campaign that is already running.', 'campaign-bandit' ); ?></p>
+			<p><?php esc_html_e( 'These apply to this site.', 'campaign-bandit' ); ?></p>
 			<h3><?php esc_html_e( 'Visitors', 'campaign-bandit' ); ?></h3>
-			<p><?php esc_html_e( 'What a new campaign starts with — how often someone sees it, how long closing it lasts — and the pages every campaign stays off, such as checkout and admin.', 'campaign-bandit' ); ?></p>
+			<p><?php esc_html_e( 'Where a visitor’s country comes from, and the pages every campaign stays off, such as checkout and admin.', 'campaign-bandit' ); ?></p>
 			<h3><?php esc_html_e( 'Roles', 'campaign-bandit' ); ?></h3>
 			<p><?php esc_html_e( 'A Campaign Bandit role sits beside someone’s WordPress role: giving it takes nothing away, and removing it leaves their own role alone. Only Administrators can change roles, and every change is recorded in the audit log.', 'campaign-bandit' ); ?></p>
 			<h3><?php esc_html_e( 'Data', 'campaign-bandit' ); ?></h3>
 			<p><?php esc_html_e( 'Leads are stored on this site first, then delivered. Retention decides how long they stay here; deleting the plugin keeps them unless you say otherwise.', 'campaign-bandit' ); ?></p>
 			<h3><?php esc_html_e( 'Emails', 'campaign-bandit' ); ?></h3>
-			<p><?php esc_html_e( 'New leads go to whoever handles leads. Notifications go to whoever keeps Campaign Bandit running — a site that stops syncing, for example. They are set separately on purpose.', 'campaign-bandit' ); ?></p>
-			<p><a href="<?php echo esc_url( add_query_arg( 'tab', 'audit', self::url() ) ); ?>"><?php esc_html_e( 'See what has changed, in the audit log', 'campaign-bandit' ); ?></a></p>
+			<p><?php esc_html_e( 'New leads go to whoever handles leads, at the addresses under New leads. A campaign can send to its own addresses instead, in the editor.', 'campaign-bandit' ); ?></p>
+			<p><a href="<?php echo esc_url( AuditLogScreen::url() ); ?>"><?php esc_html_e( 'See what has changed, in the audit log', 'campaign-bandit' ); ?></a></p>
 		</aside>
 		<?php
-	}
-
-	/**
-	 * How often a visitor sees a campaign (BR-11).
-	 */
-	public static function field_frequency(): void {
-		$type    = VisitorSettings::frequency_type();
-		$days    = VisitorSettings::frequency_days();
-		$options = array(
-			'every_n_days'   => __( 'Once every', 'campaign-bandit' ),
-			'once_per_visit' => __( 'Once per visit', 'campaign-bandit' ),
-			'every_view'     => __( 'On every page view', 'campaign-bandit' ),
-		);
-		echo '<fieldset>';
-		foreach ( $options as $value => $label ) {
-			printf(
-				'<label><input type="radio" name="%1$s" value="%2$s" %3$s /> %4$s</label>',
-				esc_attr( VisitorSettings::OPTION_FREQUENCY_TYPE ),
-				esc_attr( $value ),
-				checked( $type, $value, false ),
-				esc_html( $label )
-			);
-			if ( 'every_n_days' === $value ) {
-				printf(
-					' <input type="number" name="%1$s" class="small-text" min="1" max="365" value="%2$d" aria-label="%3$s" /> %4$s',
-					esc_attr( VisitorSettings::OPTION_FREQUENCY_DAYS ),
-					(int) $days,
-					esc_attr__( 'Days between shows', 'campaign-bandit' ),
-					esc_html__( 'days', 'campaign-bandit' )
-				);
-			}
-			echo '<br />';
-		}
-		echo '</fieldset>';
-	}
-
-	/**
-	 * How long a dismissal lasts (BR-12).
-	 */
-	public static function field_dismiss(): void {
-		printf(
-			'<input type="number" id="%1$s" name="%1$s" class="small-text" min="0" max="365" value="%2$d" /> %3$s<p class="description">%4$s</p>',
-			esc_attr( VisitorSettings::OPTION_DISMISS_DAYS ),
-			(int) VisitorSettings::dismiss_days(),
-			esc_html__( 'days', 'campaign-bandit' ),
-			esc_html__( 'How long a campaign stays away after a visitor closes it. 0 means it can come back on the next page.', 'campaign-bandit' )
-		);
-	}
-
-	/**
-	 * Whether converting hides the campaign (BR-13).
-	 */
-	public static function field_suppress(): void {
-		printf(
-			'<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>',
-			esc_attr( VisitorSettings::OPTION_SUPPRESS ),
-			checked( VisitorSettings::suppress_after_conversion(), true, false ),
-			esc_html__( 'Do not show it to them again', 'campaign-bandit' )
-		);
 	}
 
 	/**
@@ -839,41 +671,6 @@ final class SettingsScreen {
 			}
 		}
 		return $out;
-	}
-
-	/**
-	 * Who gets the critical emails (BR-31).
-	 */
-	public static function field_notify_to(): void {
-		printf(
-			'<input type="text" id="%1$s" name="%1$s" class="regular-text" value="%2$s" aria-describedby="%1$s-help" /><p class="description" id="%1$s-help">%3$s</p>',
-			esc_attr( NotificationSettings::OPTION_TO ),
-			esc_attr( implode( ', ', NotificationSettings::addresses() ) ),
-			esc_html__( 'Separate addresses with commas. Empty: this site&#8217;s admin address.', 'campaign-bandit' )
-		);
-	}
-
-	/**
-	 * Which events send an email (BR-31).
-	 */
-	public static function field_notify_events(): void {
-		$labels = array(
-			NotificationSettings::EVENT_STALE_SYNC => __( 'A connected site stops syncing for 24 hours', 'campaign-bandit' ),
-		);
-		echo '<fieldset>';
-		foreach ( $labels as $event => $label ) {
-			printf(
-				'<label><input type="checkbox" name="%1$s[]" value="%2$s" %3$s /> %4$s</label><br />',
-				esc_attr( NotificationSettings::OPTION_EVENTS ),
-				esc_attr( $event ),
-				checked( NotificationSettings::sends( $event ), true, false ),
-				esc_html( $label )
-			);
-		}
-		echo '</fieldset>';
-		if ( ! Plan::current()->is_hub_plan() ) {
-			echo '<p class="description">' . esc_html__( 'This site has no connected sites, so nothing sends these yet.', 'campaign-bandit' ) . '</p>';
-		}
 	}
 
 	/**
@@ -952,18 +749,17 @@ final class SettingsScreen {
 	 */
 	public static function save_role(): void {
 		check_admin_referer( self::ROLE_ACTION );
+		// RoleAssignments::set() refuses anyone else too, and records that it did; this
+		// is the same rule stated where the request arrives.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Only Administrators can change roles.', 'campaign-bandit' ), 403 );
+		}
 		$user_id = isset( $_POST['user'] ) ? absint( $_POST['user'] ) : 0;
 		$role    = isset( $_POST['role'] ) ? sanitize_text_field( wp_unslash( $_POST['role'] ) ) : '';
 		$result  = 0 === $user_id
 			? new WP_Error( 'campaignbandit_user', __( 'Choose someone first.', 'campaign-bandit' ) )
 			: RoleAssignments::set( $user_id, $role );
-		wp_safe_redirect(
-			add_query_arg(
-				'cbandit_message',
-				rawurlencode( is_wp_error( $result ) ? $result->get_error_message() : __( 'Role saved.', 'campaign-bandit' ) ),
-				self::url()
-			)
-		);
+		wp_safe_redirect( self::url( array( 'cbandit_message' => is_wp_error( $result ) ? $result->get_error_message() : __( 'Role saved.', 'campaign-bandit' ) ) ) );
 		exit;
 	}
 

@@ -68,8 +68,8 @@ final class LeadFilter {
 			self::day( $text( 'from' ) ),
 			self::day( $text( 'to' ) ),
 			$uid( 'lead' ),
-			ctype_digit( $text( 'site' ) ) ? (int) $text( 'site' ) : null,
-			ctype_digit( $text( 'client' ) ) && (int) $text( 'client' ) > 0 ? (int) $text( 'client' ) : null,
+			1 === preg_match( '/^\d+$/D', $text( 'site' ) ) ? (int) $text( 'site' ) : null,
+			1 === preg_match( '/^\d+$/D', $text( 'client' ) ) && (int) $text( 'client' ) > 0 ? (int) $text( 'client' ) : null,
 		);
 	}
 

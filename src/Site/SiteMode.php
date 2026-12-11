@@ -8,7 +8,7 @@
 namespace CampaignBandit\Site;
 
 /**
- * Standalone (Free or Pro), hub, or connected site.
+ * Standalone, hub, or connected site.
  */
 enum SiteMode: string {
 
@@ -21,8 +21,8 @@ enum SiteMode: string {
 	 *
 	 * - Standalone → Connected: pairing to a hub (FR-10).
 	 * - Connected → Standalone: disconnecting from either side (FR-11).
-	 * - Standalone → Hub: an Agency or Agency Plus licence (FR-02).
-	 * - Hub → Standalone: the hub licence is removed.
+	 * - Standalone → Hub: the add-on makes this install a hub (FR-02).
+	 * - Hub → Standalone: it stops being one.
 	 * A hub never pairs to another hub, and a connected site never becomes a hub without disconnecting first.
 	 *
 	 * @param SiteMode $to Target mode.

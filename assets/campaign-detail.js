@@ -2,6 +2,11 @@
  * Campaign detail (S12): draws each daily chart at its real width, so lines and labels
  * keep their size on any screen; the four figures switch between measures; a point
  * shows its day and value on hover or keyboard focus.
+ *
+ * A chart may also carry a second measure (`second`), drawn against an axis of its own
+ * on the right. A client's page uses it to put views and leads on one chart: they are
+ * counted in different orders of magnitude, and one scale would draw the smaller of
+ * them flat along the bottom.
  */
 ( function () {
 	const results = document.querySelector( '.cbandit-results' );
@@ -50,18 +55,25 @@
 			return;
 		}
 		const data = JSON.parse( plot.getAttribute( 'data-chart' ) );
+		const second = data.second || null;
 		const n = data.values.length;
-		const inner = width - PAD.left - PAD.right;
+		// A second measure needs room on the right for its own numbers.
+		const right = second ? 48 : PAD.right;
+		const inner = width - PAD.left - right;
 		const tall = HEIGHT - PAD.top - PAD.bottom;
 		const x = function ( i ) {
 			return PAD.left + ( n > 1 ? ( i / ( n - 1 ) ) * inner : inner / 2 );
 		};
-		const y = function ( v ) {
-			return PAD.top + tall - ( data.max > 0 ? v / data.max : 0 ) * tall;
+		const scale = function ( max ) {
+			return function ( v ) {
+				return PAD.top + tall - ( max > 0 ? v / max : 0 ) * tall;
+			};
 		};
-		const points = function ( values ) {
+		const y = scale( data.max );
+		const points = function ( values, at ) {
+			const put = at || y;
 			return values.map( function ( v, i ) {
-				return v === null ? null : { x: x( i ), y: y( v ) };
+				return v === null ? null : { x: x( i ), y: put( v ) };
 			} );
 		};
 
@@ -85,7 +97,7 @@
 				{
 					class: 'cbandit-chart__grid',
 					x1: PAD.left,
-					x2: width - PAD.right,
+					x2: width - right,
 					y1: ty,
 					y2: ty,
 				},
@@ -101,6 +113,18 @@
 				},
 				svg
 			).textContent = label;
+			if ( second ) {
+				el(
+					'text',
+					{
+						class: 'cbandit-chart__tick',
+						x: width - right + 8,
+						y: ty + 4,
+						'text-anchor': 'start',
+					},
+					svg
+				).textContent = second.ticks[ i ];
+			}
 		} );
 		data.labels.forEach( function ( label ) {
 			el(
@@ -128,6 +152,17 @@
 				svg
 			);
 		} );
+		// Under the first line, so the measure the page is about stays on top.
+		if ( second ) {
+			el(
+				'path',
+				{
+					class: 'cbandit-chart__line is-second',
+					d: path( points( second.values, scale( second.max ) ) ),
+				},
+				svg
+			);
+		}
 		if ( data.previous ) {
 			el(
 				'path',
@@ -181,7 +216,7 @@
 		pending = window.requestAnimationFrame( drawVisible );
 	} );
 
-	const figures = results.querySelectorAll( '.cbandit-figure' );
+	const figures = results.querySelectorAll( '.cbandit-figure[data-measure]' );
 	const charts = results.querySelectorAll( '.cbandit-chart__measure' );
 	figures.forEach( function ( figure ) {
 		figure.addEventListener( 'click', function () {

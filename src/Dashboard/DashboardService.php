@@ -10,10 +10,13 @@ namespace CampaignBandit\Dashboard;
 
 use CampaignBandit\Campaign\CampaignPostType;
 use CampaignBandit\Campaign\CampaignService;
+use CampaignBandit\Connect\PackageApplier;
 use CampaignBandit\Database\Schema;
 use CampaignBandit\Leads\LeadRepository;
 use CampaignBandit\Metrics\ConversionRate;
 use CampaignBandit\Publishing\Deployment;
+use CampaignBandit\Campaign\RunningState;
+use CampaignBandit\Campaign\Schedules;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -107,11 +110,24 @@ final class DashboardService {
 
 			$rows[] = array(
 				'uid'           => $uid,
-				'name'          => null === $campaign ? '' : $campaign->name,
+				// A connected site runs campaigns it has no post for: the hub wrote them
+				// and this site knows them by the names in its package. Asking the post
+				// store alone leaves a live campaign looking deleted.
+				'name'          => null === $campaign ? PackageApplier::name( $uid ) : $campaign->name,
 				'post_id'       => null === $campaign ? 0 : $campaign->post_id,
 				'format'        => is_array( $settings ) ? (string) ( $settings['format'] ?? 'modal' ) : 'modal',
 				'version'       => (int) $d['version_number'],
 				'state'         => (string) $d['state'],
+				// What it is doing, not only what was done to it (backlog item 11). The
+				// settings are already on this row, so its schedules cost nothing to read.
+				'running'       => RunningState::of(
+					array( Deployment::LIVE === (string) $d['state'] ? 'live' : 'paused' => 1 ),
+					Schedules::state(
+						(array) ( $settings['rules']['schedules'] ?? array() ),
+						(bool) ( $settings['rules']['hide_during_schedules'] ?? false ),
+						wp_date( 'Y-m-d H:i' )
+					)
+				),
 				// The draft was edited after this version was published.
 				'draft_changes' => '' !== $modified && null !== $d['published_at'] && $modified > (string) $d['published_at'],
 				'views'         => $views,
@@ -129,7 +145,7 @@ final class DashboardService {
 	}
 
 	/**
-	 * The four figures (S10). Pro's "reached destination" joins with webhook delivery (M2).
+	 * The four figures (S10). "Reached destination" has its own count, in reached().
 	 *
 	 * @param array<int, array<string, mixed>> $campaigns Rows from campaigns().
 	 * @return array{live: int, views: int, conversions: int, leads: int}
@@ -144,7 +160,9 @@ final class DashboardService {
 			)
 		);
 		return array(
-			'live'        => count( array_filter( $campaigns, static fn ( array $c ): bool => Deployment::LIVE === $c['state'] ) ),
+			// What is actually running, not what is deployed: a figure called "live
+			// campaigns" that counted a finished one would be believed (backlog item 11).
+			'live'        => count( array_filter( $campaigns, static fn ( array $c ): bool => RunningState::counts_as_live( (string) $c['running'] ) ) ),
 			'views'       => array_sum( array_column( $campaigns, 'views' ) ),
 			'conversions' => array_sum( array_column( $campaigns, 'conversions' ) ),
 			'leads'       => $leads,
@@ -152,7 +170,7 @@ final class DashboardService {
 	}
 
 	/**
-	 * "Reached destination" for the last 7 days (S10, Pro): of the leads that had
+	 * "Reached destination" for the last 7 days (S10): of the leads that had
 	 * destinations, how many were delivered, and how many are retrying or failed.
 	 *
 	 * @return array{delivered: int, total: int, retrying: int, failed: int}

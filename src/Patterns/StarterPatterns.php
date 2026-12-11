@@ -3,9 +3,8 @@
  * Starter patterns (FR-29, decision 0018): ready-made campaigns to start from.
  *
  * Each starter is a file in a plugin's patterns folder, with its images beside it in
- * patterns/images. The free plugin ships four for its formats, modal and inline
- * (BR-63 tier table); the add-on adds the rest through the
- * `campaignbandit_pattern_sources` filter. A starter also carries the settings it was
+ * patterns/images. This plugin ships four for its formats, modal and inline; anything
+ * else adds its own through the `campaignbandit_pattern_sources` filter. A starter also carries the settings it was
  * designed with (format, appearance), which the editor applies once when it is
  * inserted.
  *

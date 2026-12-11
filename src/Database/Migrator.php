@@ -8,31 +8,113 @@
 namespace CampaignBandit\Database;
 
 /**
- * Runs on activation and on every load, because activation hooks don't run on plugin updates.
+ * Asked on activation and on every load, because activation hooks don't run on plugin
+ * updates. It does work only when the stored version is behind.
  */
 final class Migrator {
+
+	/** How long to leave a failed install alone before an admin request tries again. */
+	private const RETRY_AFTER = 300;
 
 	/**
 	 * Install or upgrade the schema if the stored version is older.
 	 *
+	 * The version is stored only once every table is known to exist. dbDelta's return
+	 * value describes what it meant to do, not what the database did, so a database
+	 * user that may not create tables used to leave the schema marked as installed
+	 * with nothing behind it, and nothing ever tried again. Now a failed run leaves the
+	 * version unset, records which tables are missing for the notice, and is retried
+	 * from an admin request -- never on a visitor's page view -- a few minutes later.
+	 *
+	 * Nothing is printed: this runs during activation, where any output is reported as
+	 * "unexpected output". Database errors still reach the log.
+	 *
 	 * @param SchemaDefinition $schema Schema to apply.
-	 * @return bool Whether an upgrade ran.
+	 * @return bool Whether an upgrade ran and succeeded.
 	 */
 	public static function maybe_upgrade( SchemaDefinition $schema ): bool {
-		if ( (int) get_option( $schema->option_name(), 0 ) >= $schema->version() ) {
+		if ( self::installed( $schema ) ) {
+			return false;
+		}
+		$failed = get_option( self::failure_option( $schema ), null );
+		if ( is_array( $failed ) && ( ! is_admin() || time() - (int) ( $failed['at'] ?? 0 ) < self::RETRY_AFTER ) ) {
 			return false;
 		}
 
 		global $wpdb;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
+		$shown   = $wpdb->hide_errors();
+		$missing = array();
 		foreach ( $schema->tables( $wpdb->prefix, $wpdb->get_charset_collate() ) as $table => $sql ) {
 			dbDelta( $sql );
+			if ( ! self::table_exists( (string) $table ) ) {
+				$missing[] = (string) $table;
+				continue;
+			}
 			self::drop_old_indexes( (string) $table, self::declared_indexes( $sql ) );
 		}
+		if ( $shown ) {
+			$wpdb->show_errors();
+		}
 
+		if ( array() !== $missing ) {
+			update_option(
+				self::failure_option( $schema ),
+				array(
+					'at'     => time(),
+					'tables' => $missing,
+				),
+				false
+			);
+			return false;
+		}
+
+		delete_option( self::failure_option( $schema ) );
 		update_option( $schema->option_name(), $schema->version(), false );
 		return true;
+	}
+
+	/**
+	 * Whether this version of the schema is in place.
+	 *
+	 * @param SchemaDefinition $schema Schema.
+	 */
+	public static function installed( SchemaDefinition $schema ): bool {
+		return (int) get_option( $schema->option_name(), 0 ) >= $schema->version();
+	}
+
+	/**
+	 * The tables the last attempt could not create, or none.
+	 *
+	 * @param SchemaDefinition $schema Schema.
+	 * @return string[]
+	 */
+	public static function missing_tables( SchemaDefinition $schema ): array {
+		$failed = get_option( self::failure_option( $schema ), null );
+		$tables = is_array( $failed ) ? ( $failed['tables'] ?? array() ) : array();
+		return array_values( array_filter( is_array( $tables ) ? $tables : array(), 'is_string' ) );
+	}
+
+	/**
+	 * Where a failed attempt is remembered.
+	 *
+	 * @param SchemaDefinition $schema Schema.
+	 */
+	private static function failure_option( SchemaDefinition $schema ): string {
+		return $schema->option_name() . '_failed';
+	}
+
+	/**
+	 * Whether the database has this table.
+	 *
+	 * @param string $table Full table name.
+	 */
+	private static function table_exists( string $table ): bool {
+		global $wpdb;
+		$found = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// Some servers fold table names to lower case.
+		return is_string( $found ) && 0 === strcasecmp( $found, $table );
 	}
 
 	/**
@@ -76,5 +158,6 @@ final class Migrator {
 		}
 
 		delete_option( $schema->option_name() );
+		delete_option( self::failure_option( $schema ) );
 	}
 }

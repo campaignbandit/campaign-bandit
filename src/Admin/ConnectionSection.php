@@ -187,7 +187,7 @@ final class ConnectionSection {
 	private static function disconnect_button(): void {
 		$confirm = __( 'Disconnect from the hub? Hub campaigns stop showing on this site. Your own campaigns keep running.', 'campaign-bandit' );
 		?>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return window.confirm( <?php echo esc_attr( (string) wp_json_encode( $confirm ) ); ?> );">
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-cbandit-confirm="<?php echo esc_attr( $confirm ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>" />
 			<input type="hidden" name="op" value="disconnect" />
 			<?php wp_nonce_field( self::ACTION . '_disconnect' ); ?>
@@ -207,8 +207,10 @@ final class ConnectionSection {
 		}
 		$result = true;
 		if ( 'pair' === $op ) {
-			// The key is a credential: trimmed, never sanitised into something else.
-			$key    = isset( $_POST['pairing_key'] ) ? trim( (string) wp_unslash( $_POST['pairing_key'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- PairingKey::parse() accepts only the key alphabet.
+			// A pairing key is one line of URL-safe characters, so cleaning it as a line
+			// of text changes no real key. PairingKey::parse() then accepts only the key
+			// alphabet.
+			$key    = isset( $_POST['pairing_key'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['pairing_key'] ) ) ) : '';
 			$result = Connector::pair( $key );
 		} elseif ( 'disconnect' === $op ) {
 			Connector::disconnect();
@@ -216,7 +218,7 @@ final class ConnectionSection {
 		if ( is_wp_error( $result ) ) {
 			set_transient( 'cbandit_connection_error_' . get_current_user_id(), $result->get_error_message(), MINUTE_IN_SECONDS );
 		}
-		wp_safe_redirect( add_query_arg( 'connection', is_wp_error( $result ) ? 'error' : $op . 'ed', SettingsScreen::url() ) );
+		wp_safe_redirect( SettingsScreen::url( array( 'connection' => is_wp_error( $result ) ? 'error' : $op . 'ed' ) ) );
 		exit;
 	}
 
@@ -224,7 +226,7 @@ final class ConnectionSection {
 	 * Result of the last action.
 	 */
 	private static function notice(): void {
-		$done = isset( $_GET['connection'] ) ? sanitize_key( $_GET['connection'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		$done = ViewState::key( 'connection' );
 		if ( 'error' === $done ) {
 			$name    = 'cbandit_connection_error_' . get_current_user_id();
 			$message = get_transient( $name );

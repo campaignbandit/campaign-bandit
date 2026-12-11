@@ -41,7 +41,7 @@ final class MediaCopier {
 			}
 			$file = $dir['path'] . '/' . $name;
 			if ( ! is_file( $file ) || hash_file( 'sha256', $file ) !== $item['sha256'] ) {
-				if ( ! self::download( $item['url'], $file, $item['sha256'] ) ) {
+				if ( ! self::download( $item['url'], $file, $item['sha256'], (int) $item['size'] ) ) {
 					$failed[] = $item['url'];
 					continue;
 				}
@@ -75,11 +75,12 @@ final class MediaCopier {
 	/**
 	 * Download one image, checking its hash before it is kept.
 	 *
-	 * @param string $url    Hub URL.
-	 * @param string $file   Where to store it.
-	 * @param string $sha256 Expected hash.
+	 * @param string $url      Hub URL.
+	 * @param string $file     Where to store it.
+	 * @param string $sha256   Expected hash.
+	 * @param int    $declared How many bytes the hub said this is.
 	 */
-	private static function download( string $url, string $file, string $sha256 ): bool {
+	private static function download( string $url, string $file, string $sha256, int $declared = MediaUrls::MAX_BYTES ): bool {
 		$tmp = $file . '.' . wp_generate_password( 8, false ) . '.part';
 		/** This filter is documented in src/Connect/Connector.php */
 		$address = (string) apply_filters( 'campaignbandit_hub_address', $url );
@@ -92,7 +93,12 @@ final class MediaCopier {
 				'redirection'         => 2,
 				'stream'              => true,
 				'filename'            => $tmp,
-				'limit_response_size' => MediaUrls::MAX_BYTES,
+				// The size the hub said this image is, not the largest image allowed.
+				// WordPress truncates what it writes at this figure but does not hang
+				// up, so a source that serves more than it declared still costs the
+				// transfer -- what this bounds is the disk. Bounding it at the declared
+				// size means a hub that says 50 KB cannot leave 10 MB behind.
+				'limit_response_size' => max( 1, min( $declared, MediaUrls::MAX_BYTES ) ),
 				// Local development hubs are reached over plain http at a private address.
 				'reject_unsafe_urls'  => ! in_array( wp_get_environment_type(), array( 'local', 'development' ), true ),
 			)

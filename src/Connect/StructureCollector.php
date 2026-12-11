@@ -135,11 +135,22 @@ final class StructureCollector {
 			);
 		}
 
+		// Role keys, so a hub can say which sites lack a role a visitor rule names (BR-76).
+		// A change to roles reaches the hub with the next collection, within half a day.
+		$roles = array();
+		foreach ( wp_roles()->get_names() as $key => $name ) {
+			$roles[] = array(
+				'name'  => (string) $key,
+				'label' => translate_user_role( (string) $name ),
+			);
+		}
+
 		return array(
 			'post_types'    => $post_types,
 			'taxonomies'    => $taxonomies,
 			'pages'         => $pages,
 			'pages_partial' => count( $ids ) > SiteStructure::MAX_PAGES,
+			'roles'         => $roles,
 		);
 	}
 }

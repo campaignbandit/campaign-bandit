@@ -153,6 +153,7 @@ async function run( config, win ) {
 		params: effectiveParams( visit.params, currentParams ),
 		device,
 		country: countryResult.code,
+		region: countryResult.region,
 		visitId: visit.id,
 		defaultExclude: manifest.site?.defaultExclude || [],
 		site: {
@@ -160,7 +161,14 @@ async function run( config, win ) {
 			utcOffset: manifest.site?.utcOffset || 0,
 		},
 		page: win.campaignBanditPage || {},
+		// Who is looking, for the Visitor rule. Printed separately from the page facts
+		// because, unlike them, it differs between visitors of the same URL.
+		visitor: win.campaignBanditVisitor || {},
 		history: store.history,
+		// The site's visit-wide limit and what this visitor has already been
+		// interrupted by (BR-77). Read once per page view, like the rest of this.
+		visitLimit: manifest.site?.visitLimit || null,
+		interruptions: store.interruptions(),
 		offerConvertedAt: store.offerConvertedAt,
 	};
 
@@ -258,7 +266,16 @@ async function run( config, win ) {
 			interruptiveOpen = { campaign: deployment.campaign, handle };
 			interruptiveUsed = true;
 		}
-		store.record( deployment.campaign, 'show', Date.now(), visit.id );
+		// An auto-opened modal or slide-in is an interruption and counts towards the
+		// site's limit; one the visitor opened themselves is not (BR-16, BR-77).
+		store.record(
+			deployment.campaign,
+			'show',
+			Date.now(),
+			visit.id,
+			undefined,
+			interruptive && trigger !== 'click' && trigger !== 'hover'
+		);
 		explanations[ deployment.campaign ] = explain(
 			deployment,
 			result.checks,
@@ -457,23 +474,32 @@ async function run( config, win ) {
 }
 
 /**
- * The visitor's country, asked once per visit and only when a rule needs it (BR-04).
+ * Where the visitor is, asked once per visit and only when a rule needs it (BR-04,
+ * BR-04a).
+ *
+ * The region comes back on the same request as the country, because it is a header on
+ * the same request at the other end. A region rule therefore costs a visitor nothing
+ * that a country rule did not already cost.
  *
  * @param {Object}   config      Configuration.
  * @param {Window}   win         Window.
  * @param {Object[]} deployments Manifest entries.
- * @return {Promise<string>} Country code or 'unknown'.
+ * @return {Promise<Object>} Country code, region code and where they came from.
  */
 async function country( config, win, deployments ) {
-	const none = { code: 'unknown', source: 'none' };
-	if ( ! deployments.some( usesCountry ) ) {
+	const none = { code: 'unknown', source: 'none', region: 'unknown' };
+	if ( ! deployments.some( usesPlace ) ) {
 		return none;
 	}
 	const session = storage( win, 'sessionStorage' );
 	const cached = session?.getItem( 'campaignbandit:country' );
 	if ( cached ) {
-		const [ code, source ] = cached.split( '|' );
-		return { code, source: source || 'none' };
+		const [ code, source, region ] = cached.split( '|' );
+		return {
+			code,
+			source: source || 'none',
+			region: region || 'unknown',
+		};
 	}
 	try {
 		const res = await win.fetch( config.rest + 'country', {
@@ -483,10 +509,11 @@ async function country( config, win, deployments ) {
 		const result = {
 			code: body.country || 'unknown',
 			source: body.source || 'none',
+			region: body.region || 'unknown',
 		};
 		session?.setItem(
 			'campaignbandit:country',
-			`${ result.code }|${ result.source }`
+			`${ result.code }|${ result.source }|${ result.region }`
 		);
 		return result;
 	} catch {
@@ -495,7 +522,22 @@ async function country( config, win, deployments ) {
 }
 
 /**
- * Whether a campaign's rules ask for the visitor's country.
+ * Whether a campaign's rules ask where the visitor is.
+ *
+ * @param {Object} deployment Manifest entry.
+ * @return {boolean} Whether it does.
+ */
+function usesPlace( deployment ) {
+	const rules = JSON.stringify( deployment.condition || {} );
+	return (
+		rules.includes( '"type":"country"' ) ||
+		rules.includes( '"type":"region"' )
+	);
+}
+
+/**
+ * Whether a campaign's rules ask for the visitor's country, which is the only thing
+ * DB-IP's database ever answers and so the only thing its credit is owed for.
  *
  * @param {Object} deployment Manifest entry.
  * @return {boolean} Whether it does.

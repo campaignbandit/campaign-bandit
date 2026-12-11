@@ -11,9 +11,10 @@ namespace CampaignBandit\Editor;
 use CampaignBandit\Campaign\BlockSet;
 use CampaignBandit\Campaign\CampaignPostType;
 use CampaignBandit\Frontend\Frontend;
-use CampaignBandit\Licensing\Plan;
 use CampaignBandit\Patterns\StarterPatterns;
 use CampaignBandit\Rest\RestController;
+use CampaignBandit\Site\ModeStore;
+use CampaignBandit\Site\SiteMode;
 use WP_Block_Editor_Context;
 use WP_Block_Type_Registry;
 
@@ -24,31 +25,6 @@ final class Editor {
 
 	public const HANDLE = 'campaign-bandit-editor';
 
-	/**
-	 * Settings that need a paid plan, by control. The free plugin shows them locked with
-	 * the plan that unlocks them (FR-25); the add-on unlocks them for licensed plans.
-	 */
-	public const PAID_CONTROLS = array(
-		'format_slide_in'      => 'pro',
-		'format_bar'           => 'pro',
-		'trigger_scroll'       => 'pro',
-		'trigger_exit_intent'  => 'pro',
-		'trigger_hover'        => 'pro',
-		'trigger_custom_event' => 'pro',
-		'condition_logic'      => 'pro',
-		'saved_conditions'     => 'pro',
-		'url_parameters'       => 'pro',
-		'preview'              => 'pro',
-		'schedule'             => 'pro',
-		'country'              => 'pro',
-		'frequency'            => 'pro',
-		'priority'             => 'pro',
-		'suppression'          => 'pro',
-		'campaign_styles'      => 'pro',
-		'destinations'         => 'pro',
-		'close_behaviour'      => 'pro',
-		'copy_variables'       => 'agency',
-	);
 
 	/**
 	 * Hook into WordPress.
@@ -153,54 +129,37 @@ final class Editor {
 		return (array) apply_filters(
 			'campaignbandit_editor_config',
 			array(
-				'detailScreen'    => admin_url( 'edit.php?post_type=' . CampaignPostType::POST_TYPE . '&page=campaign-bandit-campaign&campaign=' ),
-				'plan'            => Plan::current()->value,
+				'detailScreen' => admin_url( 'edit.php?post_type=' . CampaignPostType::POST_TYPE . '&page=campaign-bandit-campaign&campaign=' ),
 				// On a hub, rules that depend on each site's content are marked (decision 0021).
-				'hub'             => Plan::current()->is_hub_plan(),
+				'hub'          => self::is_hub(),
 				// Page paths are relative to the site's home, so they carry across sites.
-				'homePath'        => rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' ),
-				'locked'          => (object) self::locked_controls(),
-				'namespace'       => RestController::NAMESPACE,
-				'postTypes'       => self::choices( get_post_types( array( 'public' => true ), 'objects' ) ),
-				// Campaign styles (FR-27): the theme's fonts by name and its colours.
-				'themeFonts'      => self::theme_fonts(),
-				'palette'         => array_map(
-					static fn ( string $slug, string $color ): array => array(
-						'name'  => $slug,
-						'color' => $color,
-					),
-					array_keys( \CampaignBandit\Publishing\PublishingService::palette() ),
-					array_values( \CampaignBandit\Publishing\PublishingService::palette() )
-				),
-				'taxonomies'      => self::choices( get_taxonomies( array( 'public' => true ), 'objects' ) ),
-				// Days of the week in schedules start where the site's week starts (BR-08).
-				'startOfWeek'     => (int) get_option( 'start_of_week', 0 ),
-				'destinationsUrl' => admin_url( 'edit.php?post_type=' . CampaignPostType::POST_TYPE . '&page=campaign-bandit-destinations' ),
+				'homePath'     => rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' ),
+				'namespace'    => RestController::NAMESPACE,
+				'postTypes'    => self::choices( get_post_types( array( 'public' => true ), 'objects' ) ),
+				// Roles, for the Visitor rule (B1 in requirements/07). Keys and names of
+				// this site; on a hub a client site may have others, which is why the
+				// rule stores the key and the control says so.
+				'roles'        => self::roles(),
+				'taxonomies'   => self::choices( get_taxonomies( array( 'public' => true ), 'objects' ) ),
 				// What each starter pattern brings, applied once when it is inserted (decision 0018).
-				'patterns'        => (object) StarterPatterns::settings(),
+				'patterns'     => (object) StarterPatterns::settings(),
 			)
 		);
 	}
 
 	/**
-	 * The theme's own fonts (theme.json), by name and CSS font family, for campaign
-	 * styles (FR-27). Only the family is used: no font file is loaded for campaigns.
+	 * This site's roles, for the Visitor rule: key and display name.
 	 *
-	 * @return array<int, array{name: string, fontFamily: string}>
+	 * @return array<int, array{value: string, label: string}>
 	 */
-	private static function theme_fonts(): array {
-		$families = function_exists( 'wp_get_global_settings' ) ? wp_get_global_settings( array( 'typography', 'fontFamilies' ) ) : array();
-		$out      = array();
-		foreach ( array( 'theme', 'custom' ) as $origin ) {
-			foreach ( (array) ( $families[ $origin ] ?? array() ) as $font ) {
-				$family = \CampaignBandit\Campaign\CampaignStyles::font( (string) ( $font['fontFamily'] ?? '' ) );
-				if ( '' !== $family && ! in_array( $family, array_column( $out, 'fontFamily' ), true ) ) {
-					$out[] = array(
-						'name'       => (string) ( $font['name'] ?? $family ),
-						'fontFamily' => $family,
-					);
-				}
-			}
+	private static function roles(): array {
+		$roles = function_exists( 'wp_roles' ) ? wp_roles()->get_names() : array();
+		$out   = array();
+		foreach ( (array) $roles as $key => $name ) {
+			$out[] = array(
+				'value' => (string) $key,
+				'label' => translate_user_role( (string) $name ),
+			);
 		}
 		return $out;
 	}
@@ -209,7 +168,7 @@ final class Editor {
 	 * Whether this install is a hub.
 	 */
 	public static function is_hub(): bool {
-		return Plan::current()->is_hub_plan();
+		return SiteMode::Hub === ModeStore::current();
 	}
 
 	/**
@@ -229,20 +188,5 @@ final class Editor {
 			}
 		}
 		return $out;
-	}
-
-	/**
-	 * Locked controls and the plan that unlocks each.
-	 *
-	 * @return array<string, string>
-	 */
-	public static function locked_controls(): array {
-		/**
-		 * Filters which campaign settings are locked for this install's plan.
-		 *
-		 * @param array<string, string> $locked Control => plan that unlocks it.
-		 */
-		$locked = apply_filters( 'campaignbandit_locked_controls', self::PAID_CONTROLS );
-		return is_array( $locked ) ? $locked : self::PAID_CONTROLS;
 	}
 }
