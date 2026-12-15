@@ -3,8 +3,8 @@
  * Plugin Name:       Campaign Bandit
  * Plugin URI:        https://github.com/campaignbandit/campaign-bandit
  * Description:       Conversion campaigns (popups and inline forms) built in the block editor, with leads stored in WordPress.
- * Version:           1.0.1
- * Build:             4324d47 2026-12-11
+ * Version:           1.0.2
+ * Build:             effe12d 2026-12-15
  * Requires at least: 6.9
  * Requires PHP:      8.2
  * Author:            Campaign Bandit
@@ -19,7 +19,33 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CAMPAIGNBANDIT_VERSION', '1.0.1' );
+// A second copy of the plugin in another folder (GitHub's source ZIP beside the release,
+// say) stops here, before it registers or declares anything: past this line it would die
+// redeclaring the autoloader. It only says so.
+if ( defined( 'CAMPAIGNBANDIT_FILE' ) ) {
+	add_action(
+		'admin_notices',
+		static function (): void {
+			if ( ! current_user_can( 'activate_plugins' ) ) {
+				return;
+			}
+			printf(
+				'<div class="notice notice-error"><p>%s</p></div>',
+				esc_html(
+					sprintf(
+						/* translators: 1: the folder of the copy that runs, 2: the folder of the copy that does not. */
+						__( 'Two copies of Campaign Bandit are active, in the %1$s and %2$s folders. Only the one in %1$s runs. Keep one, deactivate the other, and remove its folder.', 'campaign-bandit' ),
+						dirname( plugin_basename( CAMPAIGNBANDIT_FILE ) ),
+						basename( __DIR__ )
+					)
+				)
+			);
+		}
+	);
+	return;
+}//end if
+
+define( 'CAMPAIGNBANDIT_VERSION', '1.0.2' );
 define( 'CAMPAIGNBANDIT_FILE', __FILE__ );
 define( 'CAMPAIGNBANDIT_DIR', __DIR__ );
 

@@ -4,7 +4,7 @@ Tags: popup, lead generation, forms, block editor, campaigns
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -190,6 +190,11 @@ PHP is in `src/`, autoloaded by namespace, and is not minified or obfuscated any
 The four photographs the starter patterns use, in `patterns/images/`, were generated for this plugin by its author with Claude, an AI tool. They contain no third-party material and are released under the same licence as the plugin, GPLv2 or later.
 
 == Changelog ==
+
+= 1.0.2 =
+* Fix: a campaign created or edited by an assistant (through the paid add-on's AI access) kept every character it was sent. Before, each backslash was lost: a stylesheet written on several lines broke, one double quote in it reset every setting of the campaign to the defaults, and a campaign made from some starter patterns came out with broken class names. The editor was never affected.
+* Do not undo an assistant edit until Campaign Bandit is updated to 1.0.2: on 1.0.1, Undo loses the backslashes of the draft it puts back. Once updated, Undo puts back intact a draft that was saved in the editor before the assistant changed it. What an assistant saved before this update stays as it was saved, and needs sending again.
+* A second copy of the plugin in another folder no longer stops the site. It shows a notice naming both folders instead.
 
 = 1.0.1 =
 * Security: a copy variable placed in a link's address is now checked like any other address, so it cannot become a `javascript:` link. Content already published is written again once, on the update.

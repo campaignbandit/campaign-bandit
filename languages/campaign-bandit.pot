@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Campaign Bandit 1.0.1\n"
+"Project-Id-Version: Campaign Bandit 1.0.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/campaign-bandit\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-11T19:39:20+00:00\n"
+"POT-Creation-Date: 2026-12-14T20:03:19+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: campaign-bandit\n"
@@ -36,6 +36,12 @@ msgstr ""
 #. Author URI of the plugin
 #: campaign-bandit.php
 msgid "https://campaignbandit.com/"
+msgstr ""
+
+#. translators: 1: the folder of the copy that runs, 2: the folder of the copy that does not.
+#: campaign-bandit.php:36
+#, php-format
+msgid "Two copies of Campaign Bandit are active, in the %1$s and %2$s folders. Only the one in %1$s runs. Keep one, deactivate the other, and remove its folder."
 msgstr ""
 
 #: src/Admin/AuditLogScreen.php:39
@@ -538,8 +544,8 @@ msgstr ""
 
 #: src/Admin/CampaignScreen.php:139
 #: src/Campaign/CampaignActions.php:195
-#: src/Campaign/CampaignService.php:166
-#: src/Campaign/CampaignService.php:253
+#: src/Campaign/CampaignService.php:173
+#: src/Campaign/CampaignService.php:260
 #: src/Publishing/PublishingService.php:116
 #: src/Publishing/PublishingService.php:373
 #: src/Rest/RestController.php:189
@@ -2242,24 +2248,24 @@ msgid "This campaign was saved as a draft, not as \"%s\": a campaign post is alw
 msgstr ""
 
 #: src/Campaign/CampaignService.php:91
-#: src/Campaign/CampaignService.php:177
+#: src/Campaign/CampaignService.php:184
 msgid "A campaign needs a name."
 msgstr ""
 
-#: src/Campaign/CampaignService.php:111
+#: src/Campaign/CampaignService.php:118
 msgid "The campaign was saved without an ID."
 msgstr ""
 
-#: src/Campaign/CampaignService.php:116
+#: src/Campaign/CampaignService.php:123
 msgid "The campaign was saved but could not be read back."
 msgstr ""
 
-#: src/Campaign/CampaignService.php:136
+#: src/Campaign/CampaignService.php:143
 msgid "No starter pattern has that slug."
 msgstr ""
 
-#: src/Campaign/CampaignService.php:169
-#: src/Campaign/CampaignService.php:256
+#: src/Campaign/CampaignService.php:176
+#: src/Campaign/CampaignService.php:263
 msgid "This campaign is archived. Restore it before editing it."
 msgstr ""
 

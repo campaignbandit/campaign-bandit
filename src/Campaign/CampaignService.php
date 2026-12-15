@@ -90,12 +90,19 @@ final class CampaignService {
 		if ( '' === $name ) {
 			return new WP_Error( 'campaignbandit_missing_name', __( 'A campaign needs a name.', 'campaign-bandit' ) );
 		}
+		// Every write in this class is slashed: wp_insert_post(), wp_update_post() and
+		// update_post_meta() all unslash what they are given, so unslashed input loses
+		// every backslash -- a newline in CSS, a `"` in a block attribute, and with a
+		// quote, the whole settings JSON (FINDINGS 03, fixed in 1.0.2). The editor never
+		// came here; it saves through core REST, which slashes on its own.
 		$post_id = wp_insert_post(
-			array(
-				'post_type'    => CampaignPostType::POST_TYPE,
-				'post_status'  => 'draft',
-				'post_title'   => $name,
-				'post_content' => $content,
+			wp_slash(
+				array(
+					'post_type'    => CampaignPostType::POST_TYPE,
+					'post_status'  => 'draft',
+					'post_title'   => $name,
+					'post_content' => $content,
+				)
 			),
 			true
 		);
@@ -103,7 +110,7 @@ final class CampaignService {
 			return $post_id;
 		}
 		if ( null !== $settings ) {
-			update_post_meta( (int) $post_id, CampaignPostType::META_SETTINGS, $settings->to_json() );
+			update_post_meta( (int) $post_id, CampaignPostType::META_SETTINGS, wp_slash( $settings->to_json() ) );
 		}
 		$uid = (string) get_post_meta( (int) $post_id, CampaignPostType::META_UID, true );
 		if ( '' === $uid ) {
@@ -184,13 +191,13 @@ final class CampaignService {
 			$changed[]              = 'content';
 		}
 		if ( array( 'ID' => $campaign->post_id ) !== $update ) {
-			$saved = wp_update_post( $update, true );
+			$saved = wp_update_post( wp_slash( $update ), true );
 			if ( is_wp_error( $saved ) ) {
 				return $saved;
 			}
 		}
 		if ( null !== $settings ) {
-			update_post_meta( $campaign->post_id, CampaignPostType::META_SETTINGS, $settings->to_json() );
+			update_post_meta( $campaign->post_id, CampaignPostType::META_SETTINGS, wp_slash( $settings->to_json() ) );
 			$changed[] = 'settings';
 		}
 		if ( array() === $changed ) {
@@ -256,17 +263,19 @@ final class CampaignService {
 			return new WP_Error( 'campaignbandit_archived', __( 'This campaign is archived. Restore it before editing it.', 'campaign-bandit' ) );
 		}
 		$saved = wp_update_post(
-			array(
-				'ID'           => $campaign->post_id,
-				'post_title'   => $name,
-				'post_content' => $content,
+			wp_slash(
+				array(
+					'ID'           => $campaign->post_id,
+					'post_title'   => $name,
+					'post_content' => $content,
+				)
 			),
 			true
 		);
 		if ( is_wp_error( $saved ) ) {
 			return $saved;
 		}
-		update_post_meta( $campaign->post_id, CampaignPostType::META_SETTINGS, $settings );
+		update_post_meta( $campaign->post_id, CampaignPostType::META_SETTINGS, wp_slash( $settings ) );
 		$details = array( 'name' => $name );
 		if ( $undid > 0 ) {
 			$details['undid'] = $undid;
