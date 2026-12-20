@@ -42,6 +42,15 @@ final class PackageApplier {
 	 */
 	public static function apply( array $payload ): int {
 		if ( true === ( $payload['removed'] ?? false ) ) {
+			if ( is_string( $payload['reason'] ?? null ) && '' !== $payload['reason'] ) {
+				// The hub answered the pairing and then could not connect this site: no
+				// free seat or staging slot (BR-36). The pairing is kept, with the hub's
+				// reason, so the Connection screen can say why and offer Try again.
+				$message = is_string( $payload['message'] ?? null ) ? sanitize_text_field( $payload['message'] ) : '';
+				PendingPairing::note( '' !== $message ? $message : __( 'The hub could not connect this site.', 'campaign-bandit' ) );
+			} else {
+				PendingPairing::clear();
+			}
 			// The hub disconnected this site (FR-11): hub campaigns stop, the site is standalone.
 			update_option( self::OPTION_PACKAGE, array(), false );
 			self::reconcile();

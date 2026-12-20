@@ -5,7 +5,7 @@
 	"title": "Success screen",
 	"category": "campaign-bandit",
 	"icon": "yes-alt",
-	"description": "What visitors see after the form is sent. It replaces the blocks beside it: put it next to the form, for example in the same column.",
+	"description": "What visitors see after the form is sent. It replaces every block beside it in the same parent, and nothing outside that parent: put it next to the form, for example in the same column. To keep a heading or an image on screen after sending, wrap the form and this block in a Group of their own and leave the rest outside it.",
 	"keywords": [ "thank you", "confirmation", "after submit" ],
 	"textdomain": "campaign-bandit",
 	"attributes": {},

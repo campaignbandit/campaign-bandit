@@ -12,6 +12,7 @@ use CampaignBandit\Connect\Connection;
 use CampaignBandit\Connect\WhiteLabel;
 use CampaignBandit\Connect\Connector;
 use CampaignBandit\Connect\PackageApplier;
+use CampaignBandit\Connect\PendingPairing;
 use CampaignBandit\Security\Capabilities;
 use CampaignBandit\Site\ModeStore;
 use CampaignBandit\Site\SiteMode;
@@ -22,6 +23,13 @@ use CampaignBandit\Site\SiteMode;
 final class ConnectionSection {
 
 	private const ACTION = 'campaignbandit_connection';
+
+	/**
+	 * The error this request has already shown, so Try again does not repeat it.
+	 *
+	 * @var string
+	 */
+	private static string $told = '';
 
 	/**
 	 * Hook into WordPress.
@@ -56,6 +64,7 @@ final class ConnectionSection {
 	 * The pairing key field.
 	 */
 	private static function render_connect(): void {
+		self::render_try_again();
 		?>
 		<p><?php esc_html_e( 'Let an agency hub manage campaigns on this site. Its campaigns run alongside your own, and leads go to the hub too.', 'campaign-bandit' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -73,6 +82,36 @@ final class ConnectionSection {
 			</table>
 			<p><button type="submit" class="button button-primary"><?php esc_html_e( 'Connect to hub', 'campaign-bandit' ); ?></button></p>
 		</form>
+		<?php
+	}
+
+	/**
+	 * A pairing that was sent and did not connect this site (BR-36): why, and Try
+	 * again, which sends the same pairing. The hub may have accepted it after this
+	 * site stopped waiting, or may have had no free seat for it.
+	 */
+	private static function render_try_again(): void {
+		$pending = PendingPairing::get();
+		if ( null === $pending ) {
+			return;
+		}
+		$why = '' !== $pending['error'] ? $pending['error'] : __( 'The hub has not connected this site yet.', 'campaign-bandit' );
+		?>
+		<div class="notice notice-warning inline cbandit-try-again">
+			<?php
+			// Not twice: the error above this is the same sentence right after an attempt.
+			if ( $why !== self::$told ) :
+				?>
+				<p><?php echo esc_html( $why ); ?></p>
+			<?php endif; ?>
+			<p><?php esc_html_e( 'This site kept the pairing key. Try again sends the same pairing to the hub; there is no need to paste the key.', 'campaign-bandit' ); ?></p>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>" />
+				<input type="hidden" name="op" value="retry" />
+				<?php wp_nonce_field( self::ACTION . '_retry' ); ?>
+				<p><button type="submit" class="button"><?php esc_html_e( 'Try again', 'campaign-bandit' ); ?></button></p>
+			</form>
+		</div>
 		<?php
 	}
 
@@ -212,13 +251,21 @@ final class ConnectionSection {
 			// alphabet.
 			$key    = isset( $_POST['pairing_key'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['pairing_key'] ) ) ) : '';
 			$result = Connector::pair( $key );
+		} elseif ( 'retry' === $op ) {
+			// Try again (BR-36): the same key, and the key pair kept with it.
+			$pending = PendingPairing::get();
+			$result  = null === $pending
+				? new \WP_Error( 'campaignbandit_key', __( 'The pairing key this site kept has expired. Paste a new key from the hub.', 'campaign-bandit' ) )
+				: Connector::pair( $pending['key'] );
 		} elseif ( 'disconnect' === $op ) {
 			Connector::disconnect();
 		}
+		$done = 'retry' === $op ? 'paired' : $op . 'ed';
 		if ( is_wp_error( $result ) ) {
+			$done = 'error';
 			set_transient( 'cbandit_connection_error_' . get_current_user_id(), $result->get_error_message(), MINUTE_IN_SECONDS );
 		}
-		wp_safe_redirect( SettingsScreen::url( array( 'connection' => is_wp_error( $result ) ? 'error' : $op . 'ed' ) ) );
+		wp_safe_redirect( SettingsScreen::url( array( 'connection' => $done ) ) );
 		exit;
 	}
 
@@ -232,6 +279,7 @@ final class ConnectionSection {
 			$message = get_transient( $name );
 			delete_transient( $name );
 			if ( is_string( $message ) ) {
+				self::$told = $message;
 				printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( $message ) );
 			}
 		} elseif ( 'paired' === $done ) {

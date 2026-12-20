@@ -4,7 +4,7 @@ Tags: popup, lead generation, forms, block editor, campaigns
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -190,6 +190,16 @@ PHP is in `src/`, autoloaded by namespace, and is not minified or obfuscated any
 The four photographs the starter patterns use, in `patterns/images/`, were generated for this plugin by its author with Claude, an AI tool. They contain no third-party material and are released under the same licence as the plugin, GPLv2 or later.
 
 == Changelog ==
+
+= 1.0.3 =
+* Connecting to a hub: a site that gets no answer from the hub in time keeps its pairing key, and Settings › Connection offers Try again, which sends the same pairing. Before, the key was spent and the site needed a new one from the hub.
+* A site the hub has no seat for returns to standalone and says why. Try again works once a seat is free, until the key expires.
+* "Check again" on Dashboard › Updates asks for the latest release. Before, a release published in the last 12 hours stayed hidden until the saved answer expired.
+* A campaign's own CSS now outweighs the plugin's layout rules for a bar's panel and close button and for a form's fields with a single class.
+* Each option of a Choice field has its text in an element of its own, `.cbandit-option__text`, so a campaign's CSS can style it apart from the box.
+* Countdown: unit labels can be short (days, hrs, min, sec), and a colon can stand between the numbers. Both are chosen in the editor of the paid add-on, 1.2.0 or later. A countdown already live keeps its look. Each unit carries its name as `data-unit` on the part as well as on its number.
+* The line under a form that says it is sending, or what went wrong, is smaller than the theme's paragraph text.
+* The Success screen block's description says what it replaces: every block beside it in the same parent, and nothing outside that parent.
 
 = 1.0.2 =
 * Fix: a campaign created or edited by an assistant (through the paid add-on's AI access) kept every character it was sent. Before, each backslash was lost: a stylesheet written on several lines broke, one double quote in it reset every setting of the campaign to the defaults, and a campaign made from some starter patterns came out with broken class names. The editor was never affected.

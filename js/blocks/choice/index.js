@@ -144,7 +144,9 @@ function Edit( props ) {
 									aria-label={ option }
 									disabled
 								/>{ ' ' }
-								{ option }
+								<span className="cbandit-option__text">
+									{ option }
+								</span>
 							</span>
 						) ) }
 					</div>

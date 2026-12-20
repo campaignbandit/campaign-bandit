@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Campaign Bandit 1.0.2\n"
+"Project-Id-Version: Campaign Bandit 1.0.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/campaign-bandit\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-14T20:03:19+00:00\n"
+"POT-Creation-Date: 2026-12-20T01:27:31+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: campaign-bandit\n"
@@ -164,7 +164,7 @@ msgstr ""
 
 #: src/Admin/AuditLogView.php:179
 #: src/Admin/CampaignScreen.php:166
-#: src/Admin/ConnectionSection.php:158
+#: src/Admin/ConnectionSection.php:197
 #: js/blocks/inline/index.js:46
 msgid "(no name)"
 msgstr ""
@@ -236,7 +236,7 @@ msgstr ""
 #: src/Admin/CampaignListColumns.php:141
 #: src/Admin/CampaignResults.php:464
 #: src/Admin/CampaignScreen.php:572
-#: src/Admin/ConnectionSection.php:116
+#: src/Admin/ConnectionSection.php:155
 #: src/Admin/DashboardScreen.php:222
 #: src/Admin/LeadsListTable.php:84
 msgid "Status"
@@ -269,7 +269,7 @@ msgstr ""
 #. translators: %s: time span, such as "2 hours".
 #. translators: %s: time span, such as "2 minutes".
 #: src/Admin/CampaignListColumns.php:197
-#: src/Admin/ConnectionSection.php:134
+#: src/Admin/ConnectionSection.php:173
 #, php-format
 msgid "%s ago"
 msgstr ""
@@ -282,7 +282,7 @@ msgstr ""
 #. translators: %d: number of sites.
 #: src/Admin/CampaignListColumns.php:240
 #: src/Admin/CampaignScreen.php:620
-#: src/Admin/ConnectionSection.php:163
+#: src/Admin/ConnectionSection.php:202
 #: src/Admin/StatusChip.php:55
 msgid "Live"
 msgstr ""
@@ -298,7 +298,7 @@ msgid "Not started"
 msgstr ""
 
 #: src/Admin/CampaignListColumns.php:243
-#: src/Admin/ConnectionSection.php:163
+#: src/Admin/ConnectionSection.php:202
 #: src/Admin/StatusChip.php:71
 msgid "Paused"
 msgstr ""
@@ -995,121 +995,137 @@ msgstr ""
 msgid "changed lead retention"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:40
+#: src/Admin/ConnectionSection.php:48
 msgid "Connection"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:44
+#: src/Admin/ConnectionSection.php:52
 msgid "This site is a hub. Connect client sites on the Sites screen."
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:60
+#: src/Admin/ConnectionSection.php:69
 msgid "Let an agency hub manage campaigns on this site. Its campaigns run alongside your own, and leads go to the hub too."
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:67
+#: src/Admin/ConnectionSection.php:76
 msgid "Pairing key"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:70
+#: src/Admin/ConnectionSection.php:79
 msgid "Copy it from the hub’s Sites screen › Connect a site. Each key works once, for 24 hours."
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:74
+#: src/Admin/ConnectionSection.php:83
 msgid "Connect to hub"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:85
+#: src/Admin/ConnectionSection.php:98
+msgid "The hub has not connected this site yet."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:107
+msgid "This site kept the pairing key. Try again sends the same pairing to the hub; there is no need to paste the key."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:112
+msgid "Try again"
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:124
 msgid "The connection details can’t be read, for example after the site’s security keys changed. Disconnect, then pair again with a new key."
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:93
+#: src/Admin/ConnectionSection.php:132
 msgid "Managed by"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:93
+#: src/Admin/ConnectionSection.php:132
 msgid "Hub"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:105
+#: src/Admin/ConnectionSection.php:144
 msgid "Get support"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:105
+#: src/Admin/ConnectionSection.php:144
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:119
+#: src/Admin/ConnectionSection.php:158
 msgid "Site address changed"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:120
+#: src/Admin/ConnectionSection.php:159
 msgid "Hub campaigns are paused and leads are held on this site until the agency confirms the move on the hub."
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:122
+#: src/Admin/ConnectionSection.php:161
 msgid "Connected as staging"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:122
+#: src/Admin/ConnectionSection.php:161
 msgid "Connected"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:127
+#: src/Admin/ConnectionSection.php:166
 msgid "Last sync"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:132
+#: src/Admin/ConnectionSection.php:171
 msgid "Not yet"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:140
+#: src/Admin/ConnectionSection.php:179
 msgid "Connector version"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:144
+#: src/Admin/ConnectionSection.php:183
 msgid "Hub campaigns"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:148
+#: src/Admin/ConnectionSection.php:187
 msgid "None yet. Campaigns the hub publishes to this site appear here."
 msgstr ""
 
 #. translators: 1: campaign name, 2: version number.
-#: src/Admin/ConnectionSection.php:157
+#: src/Admin/ConnectionSection.php:196
 #, php-format
 msgid "%1$s · version %2$d"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:167
+#: src/Admin/ConnectionSection.php:206
 msgid "Managed on the hub: they can’t be edited here. Your own campaigns keep running alongside them."
 msgstr ""
 
 #. translators: %s: error message.
-#: src/Admin/ConnectionSection.php:178
+#: src/Admin/ConnectionSection.php:217
 #, php-format
 msgid "Last sync failed: %s The site keeps showing the campaigns it has."
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:188
+#: src/Admin/ConnectionSection.php:227
 msgid "Disconnect from the hub? Hub campaigns stop showing on this site. Your own campaigns keep running."
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:194
+#: src/Admin/ConnectionSection.php:233
 msgid "Disconnect"
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:206
+#: src/Admin/ConnectionSection.php:245
 #: src/Admin/SettingsScreen.php:473
 #: src/Admin/SettingsScreen.php:533
 msgid "You are not allowed to change Campaign Bandit settings."
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:238
+#: src/Admin/ConnectionSection.php:258
+msgid "The pairing key this site kept has expired. Paste a new key from the hub."
+msgstr ""
+
+#: src/Admin/ConnectionSection.php:286
 msgid "Connected. The hub can now publish campaigns to this site."
 msgstr ""
 
-#: src/Admin/ConnectionSection.php:240
+#: src/Admin/ConnectionSection.php:288
 msgid "Disconnected. This site is standalone again."
 msgstr ""
 
@@ -2136,9 +2152,9 @@ msgstr ""
 
 #. translators: 1: days left, 2: hours left.
 #. translators: 1: whole days left, 2: hours left after those days.
-#: src/Blocks/Countdown.php:144
-#: src/Blocks/Countdown.php:146
-#: src/Blocks/Countdown.php:226
+#: src/Blocks/Countdown.php:155
+#: src/Blocks/Countdown.php:157
+#: src/Blocks/Countdown.php:248
 #, php-format
 msgid "%1$d day and %2$d hours left."
 msgid_plural "%1$d days and %2$d hours left."
@@ -2147,9 +2163,9 @@ msgstr[1] ""
 
 #. translators: 1: hours left, 2: minutes left.
 #. translators: 1: whole hours left, 2: minutes left after those hours.
-#: src/Blocks/Countdown.php:148
-#: src/Blocks/Countdown.php:150
-#: src/Blocks/Countdown.php:230
+#: src/Blocks/Countdown.php:159
+#: src/Blocks/Countdown.php:161
+#: src/Blocks/Countdown.php:252
 #, php-format
 msgid "%1$d hour and %2$d minutes left."
 msgid_plural "%1$d hours and %2$d minutes left."
@@ -2157,38 +2173,58 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: minutes left.
-#: src/Blocks/Countdown.php:152
-#: src/Blocks/Countdown.php:154
-#: src/Blocks/Countdown.php:234
+#: src/Blocks/Countdown.php:163
+#: src/Blocks/Countdown.php:165
+#: src/Blocks/Countdown.php:256
 #, php-format
 msgid "%d minute left."
 msgid_plural "%d minutes left."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Blocks/Countdown.php:155
-#: src/Blocks/Countdown.php:236
+#: src/Blocks/Countdown.php:166
+#: src/Blocks/Countdown.php:258
 msgid "Less than a minute left."
 msgstr ""
 
-#: src/Blocks/Countdown.php:156
-#: src/Blocks/Countdown.php:221
+#: src/Blocks/Countdown.php:167
+#: src/Blocks/Countdown.php:243
 msgid "This offer has ended."
 msgstr ""
 
-#: src/Blocks/Countdown.php:205
+#: src/Blocks/Countdown.php:220
+msgctxt "countdown unit, short"
 msgid "days"
 msgstr ""
 
-#: src/Blocks/Countdown.php:206
+#: src/Blocks/Countdown.php:221
+msgctxt "countdown unit, short"
+msgid "hrs"
+msgstr ""
+
+#: src/Blocks/Countdown.php:222
+msgctxt "countdown unit, short"
+msgid "min"
+msgstr ""
+
+#: src/Blocks/Countdown.php:223
+msgctxt "countdown unit, short"
+msgid "sec"
+msgstr ""
+
+#: src/Blocks/Countdown.php:227
+msgid "days"
+msgstr ""
+
+#: src/Blocks/Countdown.php:228
 msgid "hours"
 msgstr ""
 
-#: src/Blocks/Countdown.php:207
+#: src/Blocks/Countdown.php:229
 msgid "minutes"
 msgstr ""
 
-#: src/Blocks/Countdown.php:208
+#: src/Blocks/Countdown.php:230
 #: js/editor/index.js:656
 msgid "seconds"
 msgstr ""
@@ -2285,29 +2321,37 @@ msgstr ""
 msgid "The hub must use https."
 msgstr ""
 
-#: src/Connect/Connector.php:115
+#: src/Connect/Connector.php:116
+msgid "The hub did not connect this site."
+msgstr ""
+
+#: src/Connect/Connector.php:152
 msgid "The hub sent an instruction this site could not verify. It keeps its connection as it is."
 msgstr ""
 
-#: src/Connect/Connector.php:201
+#: src/Connect/Connector.php:240
 #: src/Connect/SyncClient.php:86
 msgid "This site is not connected to a hub."
 msgstr ""
 
 #. translators: %s: error from the HTTP request.
-#: src/Connect/Connector.php:256
+#: src/Connect/Connector.php:295
 #, php-format
 msgid "Couldn’t reach the hub: %s"
 msgstr ""
 
-#: src/Connect/Connector.php:300
+#: src/Connect/Connector.php:339
 msgid "The hub didn’t answer as a Campaign Bandit hub. Check the hub’s address, and that Campaign Bandit is set up as a hub there."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: src/Connect/Connector.php:302
+#: src/Connect/Connector.php:341
 #, php-format
 msgid "The hub refused the request (HTTP %d)."
+msgstr ""
+
+#: src/Connect/PackageApplier.php:50
+msgid "The hub could not connect this site."
 msgstr ""
 
 #: src/Connect/SyncClient.php:73
@@ -3783,7 +3827,7 @@ msgstr ""
 
 #: js/blocks/success/block.json
 msgctxt "block description"
-msgid "What visitors see after the form is sent. It replaces the blocks beside it: put it next to the form, for example in the same column."
+msgid "What visitors see after the form is sent. It replaces every block beside it in the same parent, and nothing outside that parent: put it next to the form, for example in the same column. To keep a heading or an image on screen after sending, wrap the form and this block in a Group of their own and leave the rest outside it."
 msgstr ""
 
 #: js/blocks/success/block.json

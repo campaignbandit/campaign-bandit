@@ -43,6 +43,12 @@
 	opacity: 0.7;
 }
 
+.cbandit-countdown__separator {
+	font-size: 1.75em;
+	font-weight: 600;
+	line-height: 1.1;
+}
+
 .cbandit-countdown--boxed .cbandit-countdown__part {
 	padding: 8px 10px;
 	border: 1px solid currentColor;
@@ -53,4 +59,9 @@
 	width: 100%;
 	color: #757575;
 	font-size: 12px;
+}
+
+/* Beside boxed numbers the colon drops by the box's border and padding, to stay on their line. */
+.cbandit-countdown--boxed .cbandit-countdown__separator {
+	padding-top: 9px;
 }

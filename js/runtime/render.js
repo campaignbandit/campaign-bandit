@@ -19,13 +19,24 @@ import { startCountdowns } from './countdown.js';
 const FOCUSABLE =
 	'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-const CSS = `
+/*
+ * Specificity (docs/editor-backlog.md §9). A campaign's own CSS (decision 0047) should
+ * win with one class, so the layout rules campaigns most often restyle name their
+ * container inside :where(), which weighs nothing: the bar's panel and close button,
+ * the edge-to-edge panel, the form's children, the field inputs and the status line.
+ *
+ * The bar's panel and the edge-to-edge panel are lowered together on purpose. The
+ * bar's padding has to beat the edge-to-edge panel's, and it does that by coming
+ * later, which holds only while the two weigh the same. tests/js/styles.test.js
+ * keeps that order.
+ */
+export const CSS = `
 .cbandit{box-sizing:border-box;z-index:99999;font:inherit;color:inherit}
 .cbandit *,.cbandit-inline,.cbandit-inline *{box-sizing:border-box}
 .cbandit-backdrop{position:fixed;inset:0;background:var(--cbandit-backdrop,rgba(0,0,0,.55));animation:cbandit-fade .2s}
 .cbandit-modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
 .cbandit-panel{position:relative;background:#fff;max-width:var(--cbandit-width,560px);width:100%;max-height:calc(100vh - 32px);overflow-x:hidden;overflow-y:auto;padding:24px;border-radius:0;animation:cbandit-in .2s ease-out}
-.cbandit-edge>.cbandit-panel,.cbandit-inline.cbandit-edge{padding:0}
+:where(.cbandit-edge)>.cbandit-panel,.cbandit-inline.cbandit-edge{padding:0}
 .cbandit-content>:first-child{margin-top:0}.cbandit-content>:last-child{margin-bottom:0}
 @media (min-width:601px){.cbandit .wp-block-column.cbandit-band>figure,.cbandit-inline .wp-block-column.cbandit-band>figure{height:100%}
 .cbandit .wp-block-column.cbandit-band img,.cbandit-inline .wp-block-column.cbandit-band img{height:100%!important}
@@ -36,7 +47,7 @@ const CSS = `
 .cbandit-bottom_right{right:24px;bottom:24px}.cbandit-bottom_left{left:24px;bottom:24px}
 .cbandit-top_right{right:24px;top:24px}.cbandit-top_left{left:24px;top:24px}
 .cbandit-bar{position:fixed;left:0;right:0}
-.cbandit-bar .cbandit-panel{max-width:none;min-height:60px;display:flex;align-items:center;padding:8px 60px 8px 16px}
+:where(.cbandit-bar) .cbandit-panel{max-width:none;min-height:60px;display:flex;align-items:center;padding:8px 60px 8px 16px}
 .cbandit-bar .cbandit-content{width:100%}
 .cbandit-bar .cbandit-form-wrap{flex:0 1 420px}
 .cbandit-bar-top{top:var(--cbandit-top-offset,0)}.cbandit-bar-bottom{bottom:0}
@@ -51,11 +62,13 @@ const CSS = `
 .cbandit-countdown__part{display:flex;flex-direction:column;align-items:center;min-width:2.5em}
 .cbandit-countdown__value{font-size:1.75em;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
 .cbandit-countdown__unit{font-size:.75em;opacity:.7}
+.cbandit-countdown__separator{font-size:1.75em;font-weight:600;line-height:1.1}
 .cbandit-countdown--boxed .cbandit-countdown__part{padding:8px 10px;border:1px solid currentColor;border-radius:2px;opacity:.999}
+.cbandit-countdown--boxed .cbandit-countdown__separator{padding-top:9px}
 .cbandit-countdown--ended{display:none}
 .cbandit-form{display:flex;flex-direction:row;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}
-.cbandit-form>*{flex:1 1 100%}
-.cbandit-form>.cbandit-field{flex:1 1 180px}
+:where(.cbandit-form)>*{flex:1 1 100%}
+:where(.cbandit-form)>.cbandit-field{flex:1 1 180px}
 .cbandit-form--row{gap:12px 0;align-items:flex-start}
 .cbandit-form--row .cbandit-field input:not([type=checkbox]):not([type=radio]),.cbandit-form--row>.cbandit-submit{height:48px;min-height:0}
 .cbandit-form--row>.cbandit-field{flex:1 1 120px;min-width:0}
@@ -81,9 +94,10 @@ fieldset.cbandit-field{border:0;padding:0;min-width:0}
 .cbandit-field:not(.cbandit-field--consent)>label{display:block;margin-bottom:6px;font-weight:600}
 .cbandit-field input:not([type=checkbox]):not([type=radio]){display:block;width:100%}
 .cbandit-error{margin:4px 0 0;color:#b32d2e}
+:where(.cbandit-form-status){font-size:.875em;line-height:1.5}
 .cbandit-form-status:empty{display:none}
 .cbandit-close{position:absolute;z-index:2;top:12px;inset-inline-end:12px;width:44px;height:44px;padding:0;border:0;background:#fff;color:#1d2327;font-size:26px;line-height:1;cursor:pointer}
-.cbandit-bar .cbandit-close{top:50%;inset-inline-end:8px;margin-top:-22px;background:transparent;color:inherit}
+:where(.cbandit-bar) .cbandit-close{top:50%;inset-inline-end:8px;margin-top:-22px;background:transparent;color:inherit}
 .is-style-cbandit-dismiss .wp-block-button__link{background:none!important;color:inherit!important;padding:8px 4px!important;text-decoration:underline;border:0}
 .cbandit-styled .cbandit-panel,.cbandit-inline.cbandit-styled{font-family:var(--cbandit-font);color:var(--cbandit-text);background:var(--cbandit-bg);border-radius:var(--cbandit-radius)}
 .cbandit-styled :is(h1,h2,h3,h4,h5,h6){font-family:var(--cbandit-heading-font);color:inherit}
@@ -111,7 +125,7 @@ fieldset.cbandit-field{border:0;padding:0;min-width:0}
 .cbandit-modal{align-items:flex-end;padding:0}
 .cbandit-modal .cbandit-panel{max-width:none;max-height:92vh}
 .cbandit-slide_in{left:0;right:0;bottom:0;top:auto;width:100%}
-.cbandit-bar .cbandit-panel{min-height:56px}
+:where(.cbandit-bar) .cbandit-panel{min-height:56px}
 .cbandit-form--row>.cbandit-submit{flex-basis:100%}
 .cbandit-hide-mobile{display:none!important}
 .cbandit .cbandit-band img,.cbandit-inline .cbandit-band img{height:var(--cbandit-band,140px)!important;width:100%!important;object-fit:cover}

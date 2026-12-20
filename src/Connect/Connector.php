@@ -49,7 +49,10 @@ final class Connector {
 			return new WP_Error( 'campaignbandit_https', __( 'The hub must use https.', 'campaign-bandit' ) );
 		}
 
-		$keys     = KeyPair::generate();
+		// The key and the key pair made for it are kept until the first sync succeeds
+		// (BR-36), so the same pairing can be sent again: the hub may accept it after
+		// this site stops waiting, and it answers the same key the same way.
+		$keys     = PendingPairing::begin( $key, time() );
 		$response = self::post(
 			$parsed['hub_url'],
 			'/hub/pair',
@@ -63,12 +66,21 @@ final class Connector {
 			array()
 		);
 		if ( is_wp_error( $response ) ) {
+			PendingPairing::note( $response->get_error_message() );
 			return $response;
 		}
 		$body = $response['body'];
 		if ( 201 !== $response['code'] || ! is_string( $body['site_uid'] ?? null ) || ! KeyPair::is_public_key( (string) ( $body['hub_public_key'] ?? '' ) ) ) {
-			return self::hub_error( $response['code'], $body );
+			$error = self::hub_error( $response['code'], $body );
+			if ( self::key_is_spent( $response['code'], $body ) ) {
+				// Sending this key again cannot work: there is nothing to try again.
+				PendingPairing::clear();
+			} else {
+				PendingPairing::note( $error->get_error_message() );
+			}
+			return $error;
 		}
+		PendingPairing::note( '' );
 
 		Connection::save(
 			array(
@@ -93,7 +105,32 @@ final class Connector {
 		 * Fires after this site pairs with a hub, so the first sync can start at once.
 		 */
 		do_action( 'campaignbandit_connected' );
+
+		if ( null === Connection::get() ) {
+			// The first sync ran on that action, and the hub told this site to let go:
+			// it has no free seat or staging slot for it (BR-36). The site is standalone
+			// again, and the pairing is still kept for Try again.
+			$pending = PendingPairing::get();
+			return new WP_Error(
+				'campaignbandit_not_connected',
+				null !== $pending && '' !== $pending['error'] ? $pending['error'] : __( 'The hub did not connect this site.', 'campaign-bandit' )
+			);
+		}
 		return true;
+	}
+
+	/**
+	 * Whether the hub's refusal means this pairing key can never work: unknown, used
+	 * by another site, expired, or sent in a request the hub could not read. Any other
+	 * refusal (no seat, the hub's licence, too many attempts, an error) may pass, so
+	 * the pairing is kept for Try again.
+	 *
+	 * @param int   $code HTTP status.
+	 * @param mixed $body Decoded body.
+	 */
+	public static function key_is_spent( int $code, $body ): bool {
+		$reason = is_array( $body ) && is_string( $body['code'] ?? null ) ? $body['code'] : '';
+		return 400 === $code && in_array( $reason, array( 'campaignbandit_key_unknown', 'campaignbandit_key_used', 'campaignbandit_key_expired', 'campaignbandit_pair_request' ), true );
 	}
 
 	/**
@@ -166,6 +203,8 @@ final class Connector {
 			self::signed( 'POST', '/hub/disconnect', array(), $connection );
 			( new AuditLog() )->record( 'site.disconnected', 'hub', $connection['hub_url'], AuditLog::CHANNEL_SCREEN );
 		}
+		// The site's admin chose to leave: nothing is kept to try again with.
+		PendingPairing::clear();
 		self::forget();
 	}
 

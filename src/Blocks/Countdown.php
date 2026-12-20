@@ -98,17 +98,28 @@ final class Countdown {
 		$left    = max( 0, $at - time() );
 		$at_zero = 'end' === ( $attributes['atZero'] ?? 'hide' ) ? 'end' : 'hide';
 		$label   = trim( (string) ( $attributes['label'] ?? '' ) );
-		$classes = 'cbandit-countdown' . ( empty( $attributes['boxed'] ) ? '' : ' cbandit-countdown--boxed' );
+		$short   = 'short' === ( $attributes['unitLabels'] ?? 'long' );
+		$colon   = 'colon' === ( $attributes['separator'] ?? 'none' );
+		$classes = 'cbandit-countdown'
+			. ( empty( $attributes['boxed'] ) ? '' : ' cbandit-countdown--boxed' )
+			. ( $short ? ' cbandit-countdown--short' : '' )
+			. ( $colon ? ' cbandit-countdown--colon' : '' );
 
-		$parts = '';
+		// `data-unit` is on the part as well as on its value, so a campaign's CSS can
+		// reach one unit whole: hide the days, or style the seconds, with one selector.
+		$parts = array();
 		foreach ( self::units( $left ) as $unit => $value ) {
-			$parts .= sprintf(
-				'<span class="cbandit-countdown__part"><span class="cbandit-countdown__value" data-unit="%1$s">%2$s</span><span class="cbandit-countdown__unit">%3$s</span></span>',
+			$parts[] = sprintf(
+				'<span class="cbandit-countdown__part" data-unit="%1$s"><span class="cbandit-countdown__value" data-unit="%1$s">%2$s</span><span class="cbandit-countdown__unit">%3$s</span></span>',
 				esc_attr( $unit ),
 				esc_html( str_pad( (string) $value, 2, '0', STR_PAD_LEFT ) ),
-				esc_html( self::unit_label( $unit ) )
+				esc_html( self::unit_label( $unit, $short ) )
 			);
 		}
+		// A real element between the parts, not a pseudo-element, so it can be styled
+		// and so it sits on the number's line. The whole row is hidden from assistive
+		// technology already; the time left is spoken from the live region.
+		$parts = implode( $colon ? '<span class="cbandit-countdown__separator">:</span>' : '', $parts );
 
 		return sprintf(
 			'<div %1$s data-deadline="%2$d" data-at-zero="%3$s"%7$s>%4$s<span class="cbandit-countdown__parts" aria-hidden="true">%5$s</span><span class="cbandit-countdown__spoken cbandit-sr" role="status">%6$s</span></div>',
@@ -196,11 +207,22 @@ final class Countdown {
 	}
 
 	/**
-	 * One unit's label.
+	 * One unit's label: the word, or its short form (BR-78). Both are the site's own
+	 * translation, since the site that renders the countdown is the one whose language
+	 * the visitor reads. Capitals are left to the campaign's CSS.
 	 *
-	 * @param string $unit days, hours, minutes or seconds.
+	 * @param string $unit  days, hours, minutes or seconds.
+	 * @param bool   $short The short form: days, hrs, min, sec.
 	 */
-	private static function unit_label( string $unit ): string {
+	public static function unit_label( string $unit, bool $short = false ): string {
+		if ( $short ) {
+			return match ( $unit ) {
+				'days'    => _x( 'days', 'countdown unit, short', 'campaign-bandit' ),
+				'hours'   => _x( 'hrs', 'countdown unit, short', 'campaign-bandit' ),
+				'minutes' => _x( 'min', 'countdown unit, short', 'campaign-bandit' ),
+				default   => _x( 'sec', 'countdown unit, short', 'campaign-bandit' ),
+			};
+		}
 		return match ( $unit ) {
 			'days'    => __( 'days', 'campaign-bandit' ),
 			'hours'   => __( 'hours', 'campaign-bandit' ),

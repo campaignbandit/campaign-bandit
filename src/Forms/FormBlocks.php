@@ -198,7 +198,7 @@ final class FormBlocks {
 				continue;
 			}
 			$options .= sprintf(
-				'<label class="cbandit-option' . ( $chips ? ' cbandit-chip' : '' ) . '"><input type="%1$s" name="%2$s" value="%3$s" data-field-key="%2$s" id="%4$s"%5$s> %6$s</label>',
+				'<label class="cbandit-option' . ( $chips ? ' cbandit-chip' : '' ) . '"><input type="%1$s" name="%2$s" value="%3$s" data-field-key="%2$s" id="%4$s"%5$s> <span class="cbandit-option__text">%6$s</span></label>',
 				$multiple ? 'checkbox' : 'radio',
 				esc_attr( $key ),
 				esc_attr( $option ),

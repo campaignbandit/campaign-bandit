@@ -30,6 +30,35 @@ final class Updater {
 	 */
 	public static function register(): void {
 		add_filter( 'update_plugins_' . ReleaseInfo::HOST, array( self::class, 'offer' ), 10, 3 );
+		// Before WordPress's own plugin check on the same screen, which runs at 10.
+		add_action( 'load-update-core.php', array( self::class, 'forget_on_force_check' ), 9 );
+	}
+
+	/**
+	 * "Check again" on Dashboard › Updates forgets the cached update file.
+	 *
+	 * The answer from the release feed is kept for 12 hours, and WordPress's "Check
+	 * again" does not reach that cache, so a release published since the last check
+	 * stayed hidden until it expired (found Dec 15, 2026, the day free 1.0.2 shipped).
+	 * WordPress checks plugins on this same screen, so forgetting the cache first makes
+	 * that check fetch the feed again.
+	 */
+	public static function forget_on_force_check(): void {
+		// The link WordPress prints carries no nonce, and this only forgets a cached answer.
+		$query = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( self::forgets( $query, current_user_can( 'update_plugins' ) ) ) {
+			delete_transient( self::TRANSIENT );
+		}
+	}
+
+	/**
+	 * Whether this request asks to check again, from someone who may update plugins.
+	 *
+	 * @param array<string, mixed> $query      The request's query arguments.
+	 * @param bool                 $may_update Whether the person may update plugins.
+	 */
+	public static function forgets( array $query, bool $may_update ): bool {
+		return $may_update && ! empty( $query['force-check'] );
 	}
 
 	/**

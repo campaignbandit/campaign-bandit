@@ -27,6 +27,22 @@
     "label": {
       "type": "string",
       "default": ""
+    },
+    "unitLabels": {
+      "type": "string",
+      "enum": [
+        "long",
+        "short"
+      ],
+      "default": "long"
+    },
+    "separator": {
+      "type": "string",
+      "enum": [
+        "none",
+        "colon"
+      ],
+      "default": "none"
     }
   },
   "supports": {

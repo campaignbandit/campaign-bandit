@@ -152,6 +152,9 @@ final class SyncClient {
 			$done['structure_hash'] = $hash;
 		}
 		Connection::update( $done );
+		// Connected, and the hub has answered a request this site signed: the pairing
+		// key is a secret a connected site has no reason to hold (BR-36).
+		PendingPairing::clear();
 		return true;
 	}
 
