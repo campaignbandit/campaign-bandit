@@ -3,8 +3,8 @@
  * Plugin Name:       Campaign Bandit
  * Plugin URI:        https://github.com/campaignbandit/campaign-bandit
  * Description:       Conversion campaigns (popups and inline forms) built in the block editor, with leads stored in WordPress.
- * Version:           1.0.3
- * Build:             9ee334e 2026-12-20
+ * Version:           1.0.4
+ * Build:             b9570c8 2026-12-22
  * Requires at least: 6.9
  * Requires PHP:      8.2
  * Author:            Campaign Bandit
@@ -45,7 +45,7 @@ if ( defined( 'CAMPAIGNBANDIT_FILE' ) ) {
 	return;
 }//end if
 
-define( 'CAMPAIGNBANDIT_VERSION', '1.0.3' );
+define( 'CAMPAIGNBANDIT_VERSION', '1.0.4' );
 define( 'CAMPAIGNBANDIT_FILE', __FILE__ );
 define( 'CAMPAIGNBANDIT_DIR', __DIR__ );
 

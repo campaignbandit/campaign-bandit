@@ -250,6 +250,9 @@ final class SyncClient {
 		return array(
 			'php'             => PHP_VERSION,
 			'wordpress'       => (string) $wp_version,
+			// What a version may hold for this site to run it (BR-32, decision 0069). Always
+			// sent, '' included: a site that sends no such value has an older connector.
+			'features'        => \CampaignBandit\Campaign\Features::report(),
 			'page_cache'      => defined( 'WP_CACHE' ) && WP_CACHE,
 			// The cookie consent tool on this site, or '' (BR-48).
 			'consent_tool'    => \CampaignBandit\Privacy\ConsentTools::detect(),

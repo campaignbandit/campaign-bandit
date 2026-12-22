@@ -4,7 +4,7 @@ Tags: popup, lead generation, forms, block editor, campaigns
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -167,7 +167,7 @@ A hub is another WordPress site, run by you or by an agency you work with, that 
 
 * Service: the hub whose pairing key you pasted, at the address in that key. Nothing else is contacted.
 * When: about every five minutes while the site is connected, and shortly after a lead is submitted.
-* What is sent about your site: its address, the plugin version, the PHP and WordPress versions, its timezone, whether a page cache is on, which cookie consent tool it runs, whether your host sends a country header, and counts of leads waiting to be sent. Also its public structure, so campaigns can be targeted: the names of public post types, of public taxonomies and their terms, and the titles and addresses of published pages. No drafts, no private content, no users.
+* What is sent about your site: its address, the plugin version, which campaign features that version can run, the PHP and WordPress versions, its timezone, whether a page cache is on, which cookie consent tool it runs, whether your host sends a country header, and counts of leads waiting to be sent. Also its public structure, so campaigns can be targeted: the names of public post types, of public taxonomies and their terms, and the titles and addresses of published pages. No drafts, no private content, no users.
 * What is sent about your visitors: **every lead submitted on this site**, in full. That is the form fields (which usually include a name and an email address), the consent text and choices, the page it was submitted on, UTM values and where the visit came from, and which campaign showed and why. Daily totals of views and conversions for each campaign are sent too; those are counts and identify nobody. IP addresses are not sent, because they are never stored.
 * What is received: campaigns, their settings and their images. Images are downloaded once from the hub into your uploads folder, so visitors never load anything from the hub.
 * Disconnecting, under Campaign Bandit › Settings › Connection, stops all of it at once.
@@ -190,6 +190,13 @@ PHP is in `src/`, autoloaded by namespace, and is not minified or obfuscated any
 The four photographs the starter patterns use, in `patterns/images/`, were generated for this plugin by its author with Claude, an AI tool. They contain no third-party material and are released under the same licence as the plugin, GPLv2 or later.
 
 == Changelog ==
+
+= 1.0.4 =
+* A campaign can have only one form. A draft that holds a second Form block is refused at publish: "A campaign can have only one form. Keep one Form block and remove the others." Before, such a campaign published, and what visitors typed in the second form was lost. The editor never offered a second form; a draft could get one another way, such as from an assistant.
+* Versions already published are not changed. A draft that holds two forms cannot be published again until one is removed.
+* A connected site tells its hub which newer campaign features its version can run, so the hub never sends it a campaign it cannot show. This version reports none. "A connection to a hub", above, lists it.
+* Not in this release: Choice options with a description and an image, blocks shown only for certain answers, and a visitor's own answer in the thank-you text. They are being built.
+* If you use the paid add-on, update it to 1.3.0 at the same time.
 
 = 1.0.3 =
 * Connecting to a hub: a site that gets no answer from the hub in time keeps its pairing key, and Settings › Connection offers Try again, which sends the same pairing. Before, the key was spent and the site needed a new one from the hub.

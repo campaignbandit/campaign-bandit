@@ -294,6 +294,7 @@ final class PublishingService {
 		return match ( (string) preg_replace( '/-\d+$/', '', $id ) ) {
 			'empty'               => __( 'Add some content.', 'campaign-bandit' ),
 			'no_trigger'          => __( 'Choose a trigger, such as on click or after a delay.', 'campaign-bandit' ),
+			'form_multiple'       => __( 'A campaign can have only one form. Keep one Form block and remove the others.', 'campaign-bandit' ),
 			/* translators: 1: image file name, 2: size in KB. */
 			'image_heavy'         => sprintf( __( 'Image %1$s is %2$s KB. Keep each image under 200 KB, so the page stays fast.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), number_format_i18n( (int) ( $args[1] ?? 0 ) ) ),
 			/* translators: %s: size in KB. */

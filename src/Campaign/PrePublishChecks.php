@@ -58,6 +58,12 @@ final class PrePublishChecks {
 		if ( 'form' === $settings->get( 'goal' ) && ! $form->has_form && array() !== $flat ) {
 			$results[] = self::result( 'goal_needs_form', self::ERROR, 'The goal is "Form submitted", but the campaign has no form. Add a Form block or change the goal.' );
 		}
+		// One form per campaign (FR-23): a lead reads the first Form block only, so a second
+		// one would show to visitors and lose what they type in it.
+		$forms = array_filter( $flat, static fn ( array $b ): bool => 'campaign-bandit/form' === $b['blockName'] );
+		if ( count( $forms ) > 1 ) {
+			$results[] = self::result( 'form_multiple', self::ERROR, 'A campaign can have only one form. Keep one Form block and remove the others.' );
+		}
 		foreach ( $form->problems() as $problem ) {
 			$results[] = self::result( $problem['id'], self::ERROR, $problem['message'] );
 		}

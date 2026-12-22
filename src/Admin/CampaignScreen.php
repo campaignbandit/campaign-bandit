@@ -881,7 +881,15 @@ final class CampaignScreen {
 			'settings.retention_changed'  => isset( $d['to'] ) ? sprintf( /* translators: %s: number of days. */ __( 'set lead retention to %s days', 'campaign-bandit' ), (string) $d['to'] ) : __( 'changed lead retention', 'campaign-bandit' ),
 			default                       => self::worded_elsewhere( $event ),
 		};//end match
-		return $who . ' ' . $what . $about;
+		/**
+		 * Filters the end of an audit sentence. The add-on names the sites a publish kept
+		 * back there, with the reason (BR-32).
+		 *
+		 * @param string               $end   What follows the clause, or ''.
+		 * @param array<string, mixed> $event The audit event.
+		 */
+		$end = (string) apply_filters( 'campaignbandit_audit_sentence_end', '', $event );
+		return $who . ' ' . $what . $end . $about;
 	}
 
 	/**
