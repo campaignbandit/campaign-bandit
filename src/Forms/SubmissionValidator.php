@@ -3,7 +3,9 @@
  * Validates submitted values against the published form's fields (FR-23).
  *
  * WordPress-free. Only fields the version defines are kept; values are trimmed and
- * length-limited; email and phone formats are checked.
+ * length-limited; email and phone formats are checked. Answer conditions are judged from
+ * the version's rules and the values sent, never from what the browser says was shown
+ * (BR-87, decision 0066).
  *
  * @package CampaignBandit
  */
@@ -18,22 +20,36 @@ final class SubmissionValidator {
 	public const MAX_LENGTH = 2000;
 
 	/**
-	 * Validate.
+	 * Validate, in the form's order. A field that was not shown is not required, a value
+	 * sent for it is dropped, and it counts as not answered for the rules after it.
 	 *
 	 * @param FormSchema            $schema Published form.
 	 * @param array<string, mixed>  $values Submitted values by field key.
 	 * @param string                $today  Today in the site's timezone, `YYYY-MM-DD`, for Date fields.
 	 * @param array<string, string> $hidden This site's own Hidden field values (BR-21).
-	 * @return array{fields: array<string, string|array<int, string>|bool>, errors: array<string, string>}
+	 * @param bool                  $judge  Whether to judge answer conditions; without it every field counts as shown.
+	 * @return array{fields: array<string, string|array<int, string>|bool>, errors: array<string, string>, not_shown: string[]}
 	 */
-	public static function validate( FormSchema $schema, array $values, string $today = '', array $hidden = array() ): array {
-		$today  = DateRange::valid( $today ) ? $today : gmdate( 'Y-m-d' );
-		$fields = array();
-		$errors = array();
+	public static function validate( FormSchema $schema, array $values, string $today = '', array $hidden = array(), bool $judge = false ): array {
+		$today     = DateRange::valid( $today ) ? $today : gmdate( 'Y-m-d' );
+		$fields    = array();
+		$errors    = array();
+		$not_shown = array();
+		$answers   = array();
 
 		foreach ( $schema->fields as $field ) {
 			$key = $field['key'];
 			$raw = $values[ $key ] ?? null;
+
+			if ( $judge && ! AnswerCondition::met( $field['rules'], $answers ) ) {
+				$not_shown[]     = $key;
+				$fields[ $key ]  = self::blank( $field );
+				$answers[ $key ] = array(
+					'type'  => $field['type'],
+					'value' => $fields[ $key ],
+				);
+				continue;
+			}
 
 			switch ( $field['type'] ) {
 				case 'consent':
@@ -84,12 +100,31 @@ final class SubmissionValidator {
 					}
 					$fields[ $key ] = $value;
 			}//end switch
+			$answers[ $key ] = array(
+				'type'  => $field['type'],
+				'value' => $fields[ $key ],
+			);
 		}//end foreach
 
 		return array(
-			'fields' => $fields,
-			'errors' => $errors,
+			'fields'    => $fields,
+			'errors'    => $errors,
+			'not_shown' => $not_shown,
 		);
+	}
+
+	/**
+	 * The empty value of a field's type: what an optional field left blank stores.
+	 *
+	 * @param array<string, mixed> $field Field.
+	 * @return string|array<int, string>|bool
+	 */
+	public static function blank( array $field ) {
+		return match ( true ) {
+			'consent' === $field['type']                        => false,
+			'choice' === $field['type'] && $field['multiple'] => array(),
+			default                                             => '',
+		};
 	}
 
 	/**

@@ -8,10 +8,13 @@
 
 namespace CampaignBandit\Leads;
 
+use CampaignBandit\Campaign\Features;
+use CampaignBandit\Forms\ConsentText;
 use CampaignBandit\Forms\FormSchema;
 use CampaignBandit\Forms\SubmissionValidator;
 use CampaignBandit\Plugin;
 use CampaignBandit\Publishing\DeploymentRepository;
+use CampaignBandit\Publishing\KeptVersion;
 use CampaignBandit\Publishing\VersionRepository;
 use CampaignBandit\Support\Ulid;
 use RuntimeException;
@@ -58,8 +61,10 @@ final class LeadService {
 		}
 
 		$deployment = $this->deployments->find( $campaign_uid, 0 );
-		$version    = null === $deployment ? null : $this->versions->find( $deployment->version_id );
-		if ( null === $deployment || null === $version || 'live' !== $deployment->state || (int) ( $submission['version'] ?? 0 ) !== $version->number ) {
+		// The live version, or the one a page cached before release 2 keeps: that visitor
+		// filled in its form, so the lead is judged by it and stored under it (decision 0079).
+		$version = null === $deployment ? null : KeptVersion::answering( $deployment, (int) ( $submission['version'] ?? 0 ), $this->versions );
+		if ( null === $deployment || null === $version || 'live' !== $deployment->state ) {
 			return new WP_Error( 'campaignbandit_form_gone', __( 'This form is no longer available. Please reload the page.', 'campaign-bandit' ), array( 'status' => 409 ) );
 		}
 
@@ -68,10 +73,12 @@ final class LeadService {
 			return new WP_Error( 'campaignbandit_rate_limited', __( 'Too many submissions. Please try again in a few minutes.', 'campaign-bandit' ), array( 'status' => 429 ) );
 		}
 
-		$schema = FormSchema::from_blocks( parse_blocks( $version->content ) );
+		// A Consent is stored in the words this site shows (FR-23, decision 0074).
+		$schema = ConsentText::as_shown( FormSchema::from_blocks( parse_blocks( $version->content ) ), $version->settings->to_array() );
 		// Date fields are checked against the site's today; Hidden fields take this
-		// site's own values when the hub set them (BR-21).
-		$result = SubmissionValidator::validate( $schema, is_array( $submission['fields'] ?? null ) ? $submission['fields'] : array(), wp_date( 'Y-m-d' ), (array) $version->settings->get( 'hidden' ) );
+		// site's own values when the hub set them (BR-21). Answer conditions are judged
+		// here again, and this judgment counts (BR-87, decision 0072).
+		$result = SubmissionValidator::validate( $schema, is_array( $submission['fields'] ?? null ) ? $submission['fields'] : array(), wp_date( 'Y-m-d' ), (array) $version->settings->get( 'hidden' ), Features::runs( Features::CONDITIONS ) );
 		if ( ! $schema->has_form ) {
 			return new WP_Error( 'campaignbandit_bad_request', __( 'This form could not be sent.', 'campaign-bandit' ), array( 'status' => 400 ) );
 		}
@@ -100,9 +107,9 @@ final class LeadService {
 					'email'          => self::first_of( $schema, $result['fields'], 'email' ),
 					'name'           => self::name( $schema, $result['fields'] ),
 					'fields'         => (string) wp_json_encode( $result['fields'] ),
-					'consent_text'   => $schema->consent_text(),
+					'consent_text'   => $schema->consent_text( $result['not_shown'] ),
 					// Consent by purpose, from the published version's blocks (BR-44).
-					'consent'        => (string) wp_json_encode( (object) $schema->consents( $result['fields'] ) ),
+					'consent'        => (string) wp_json_encode( (object) $schema->consents( $result['fields'], $result['not_shown'] ) ),
 					'page_url'       => self::page_url( $submission['page_url'] ?? '' ),
 					'utm'            => (string) wp_json_encode( self::utm( $submission['utm'] ?? array() ) ),
 					// Where the visitor came from, as their browser recorded it (BR-47).

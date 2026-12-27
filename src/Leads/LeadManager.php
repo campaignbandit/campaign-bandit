@@ -30,6 +30,13 @@ final class LeadManager {
 	private array $names = array();
 
 	/**
+	 * Consent purposes by field key, by campaign and version, filled on first use.
+	 *
+	 * @var array<string, array<string, string>|null>
+	 */
+	private array $purposes = array();
+
+	/**
 	 * Create the manager.
 	 *
 	 * @param LeadRepository    $leads         Leads.
@@ -89,16 +96,29 @@ final class LeadManager {
 	 * @return string[]
 	 */
 	public function consent_keys( array $lead ): array {
-		$keys    = array();
-		$version = $this->versions->find_number( (string) $lead['campaign_uid'], (int) $lead['version_number'] );
-		if ( null !== $version ) {
-			foreach ( FormSchema::from_blocks( parse_blocks( $version->content ) )->fields as $field ) {
-				if ( 'consent' === ( $field['type'] ?? '' ) && '' !== $field['key'] ) {
-					$keys[] = (string) $field['key'];
+		return array_map( 'strval', array_keys( $this->consent_purposes( $lead ) ?? array() ) );
+	}
+
+	/**
+	 * The purpose of each Consent field in a lead's own version, by field key, or null when
+	 * that version is gone.
+	 *
+	 * @param array<string, mixed> $lead Lead row.
+	 * @return array<string, string>|null
+	 */
+	public function consent_purposes( array $lead ): ?array {
+		$at = $lead['campaign_uid'] . ':' . $lead['version_number'];
+		if ( ! array_key_exists( $at, $this->purposes ) ) {
+			$version = $this->versions->find_number( (string) $lead['campaign_uid'], (int) $lead['version_number'] );
+			$found   = null === $version ? null : array();
+			foreach ( null === $version ? array() : FormSchema::from_blocks( parse_blocks( $version->content ) )->fields as $field ) {
+				if ( 'consent' === $field['type'] && '' !== $field['key'] ) {
+					$found[ $field['key'] ] = $field['purpose'];
 				}
 			}
+			$this->purposes[ $at ] = $found;
 		}
-		return $keys;
+		return $this->purposes[ $at ];
 	}
 
 	/**
@@ -169,7 +189,7 @@ final class LeadManager {
 		fputcsv( $out, LeadCsv::header( $keys ), ',', '"', '' );
 		$count = 0;
 		foreach ( $this->leads->each( $filter, $this->site_timezone ) as $lead ) {
-			fputcsv( $out, LeadCsv::row( $lead, $keys, $this->site_timezone, $this->campaign_name( (string) $lead['campaign_uid'] ) ), ',', '"', '' );
+			fputcsv( $out, LeadCsv::row( $lead, $keys, $this->site_timezone, $this->campaign_name( (string) $lead['campaign_uid'] ), $this->consent_purposes( $lead ) ), ',', '"', '' );
 			++$count;
 		}
 

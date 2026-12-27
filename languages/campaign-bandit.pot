@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Campaign Bandit 1.0.4\n"
+"Project-Id-Version: Campaign Bandit 1.0.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/campaign-bandit\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T14:48:47+00:00\n"
+"POT-Creation-Date: 2026-12-26T03:22:32+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: campaign-bandit\n"
@@ -17,9 +17,9 @@ msgstr ""
 #. Plugin Name of the plugin
 #. Author of the plugin
 #: campaign-bandit.php
-#: src/Admin/CampaignScreen.php:836
+#: src/Admin/CampaignScreen.php:843
 #: src/Campaign/CampaignPostType.php:116
-#: src/Privacy/LeadPrivacy.php:194
+#: src/Privacy/LeadPrivacy.php:200
 msgid "Campaign Bandit"
 msgstr ""
 
@@ -56,7 +56,7 @@ msgid "You are not allowed to view the audit log."
 msgstr ""
 
 #: src/Admin/AuditLogView.php:41
-#: src/Admin/CampaignScreen.php:163
+#: src/Admin/CampaignScreen.php:164
 #: src/Campaign/CampaignPostType.php:108
 #: src/Campaign/CampaignPostType.php:117
 msgid "Campaigns"
@@ -163,7 +163,7 @@ msgid "A campaign that no longer exists"
 msgstr ""
 
 #: src/Admin/AuditLogView.php:179
-#: src/Admin/CampaignScreen.php:166
+#: src/Admin/CampaignScreen.php:167
 #: src/Admin/ConnectionSection.php:197
 #: js/blocks/inline/index.js:46
 msgid "(no name)"
@@ -221,21 +221,21 @@ msgstr ""
 
 #: src/Admin/CampaignListColumns.php:139
 #: src/Admin/DashboardScreen.php:215
-#: js/editor/index.js:685
-#: js/editor/index.js:692
+#: js/editor/index.js:687
+#: js/editor/index.js:694
 msgid "Format"
 msgstr ""
 
 #: src/Admin/CampaignListColumns.php:140
 #: src/Admin/CampaignResults.php:463
-#: src/Admin/CampaignScreen.php:570
+#: src/Admin/CampaignScreen.php:571
 #: src/Admin/DashboardScreen.php:216
 msgid "Version"
 msgstr ""
 
 #: src/Admin/CampaignListColumns.php:141
 #: src/Admin/CampaignResults.php:464
-#: src/Admin/CampaignScreen.php:572
+#: src/Admin/CampaignScreen.php:573
 #: src/Admin/ConnectionSection.php:155
 #: src/Admin/DashboardScreen.php:222
 #: src/Admin/LeadsListTable.php:84
@@ -281,7 +281,7 @@ msgstr ""
 
 #. translators: %d: number of sites.
 #: src/Admin/CampaignListColumns.php:240
-#: src/Admin/CampaignScreen.php:620
+#: src/Admin/CampaignScreen.php:621
 #: src/Admin/ConnectionSection.php:202
 #: src/Admin/StatusChip.php:55
 msgid "Live"
@@ -335,30 +335,30 @@ msgid "All formats"
 msgstr ""
 
 #: src/Admin/CampaignListColumns.php:358
-#: src/Admin/CampaignScreen.php:302
+#: src/Admin/CampaignScreen.php:303
 #: src/Admin/DashboardScreen.php:205
-#: js/editor/index.js:670
+#: js/editor/index.js:672
 #: js/editor/summary.js:8
 msgid "Modal"
 msgstr ""
 
 #: src/Admin/CampaignListColumns.php:359
-#: src/Admin/CampaignScreen.php:305
+#: src/Admin/CampaignScreen.php:306
 #: src/Admin/DashboardScreen.php:206
-#: js/editor/index.js:671
+#: js/editor/index.js:673
 #: js/editor/summary.js:11
 msgid "Inline"
 msgstr ""
 
 #: src/Admin/CampaignListColumns.php:360
-#: src/Admin/CampaignScreen.php:303
+#: src/Admin/CampaignScreen.php:304
 #: src/Admin/DashboardScreen.php:207
 #: js/editor/summary.js:9
 msgid "Slide-in"
 msgstr ""
 
 #: src/Admin/CampaignListColumns.php:361
-#: src/Admin/CampaignScreen.php:304
+#: src/Admin/CampaignScreen.php:305
 #: src/Admin/DashboardScreen.php:208
 #: js/editor/summary.js:10
 msgid "Sticky bar"
@@ -396,13 +396,13 @@ msgstr ""
 
 #: src/Admin/CampaignResults.php:215
 #: src/Admin/CampaignResults.php:336
-#: src/Admin/CampaignScreen.php:574
+#: src/Admin/CampaignScreen.php:575
 msgid "Views"
 msgstr ""
 
 #: src/Admin/CampaignResults.php:216
 #: src/Admin/CampaignResults.php:337
-#: src/Admin/CampaignScreen.php:575
+#: src/Admin/CampaignScreen.php:576
 msgid "Conversions"
 msgstr ""
 
@@ -502,8 +502,8 @@ msgstr ""
 
 #: src/Admin/CampaignResults.php:458
 #: src/Admin/LeadsListTable.php:81
-#: src/Admin/LeadsScreen.php:530
-#: src/Privacy/LeadPrivacy.php:85
+#: src/Admin/LeadsScreen.php:533
+#: src/Privacy/LeadPrivacy.php:86
 msgid "Received"
 msgstr ""
 
@@ -524,213 +524,213 @@ msgstr ""
 msgid "Open in Leads"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:66
-#: src/Admin/CampaignScreen.php:77
-#: src/Admin/CampaignScreen.php:139
+#: src/Admin/CampaignScreen.php:67
+#: src/Admin/CampaignScreen.php:78
+#: src/Admin/CampaignScreen.php:140
 #: src/Admin/DashboardScreen.php:214
 #: src/Admin/LeadsListTable.php:83
-#: src/Admin/LeadsScreen.php:441
-#: src/Admin/LeadsScreen.php:532
+#: src/Admin/LeadsScreen.php:444
+#: src/Admin/LeadsScreen.php:535
 #: src/Campaign/CampaignPostType.php:109
-#: src/Privacy/LeadPrivacy.php:89
+#: src/Privacy/LeadPrivacy.php:90
 #: js/blocks/inline/index.js:82
-#: js/editor/index.js:677
+#: js/editor/index.js:679
 msgid "Campaign"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:124
+#: src/Admin/CampaignScreen.php:125
 msgid "Details"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:139
+#: src/Admin/CampaignScreen.php:140
 #: src/Campaign/CampaignActions.php:195
 #: src/Campaign/CampaignService.php:173
 #: src/Campaign/CampaignService.php:260
-#: src/Publishing/PublishingService.php:116
-#: src/Publishing/PublishingService.php:374
+#: src/Publishing/PublishingService.php:117
+#: src/Publishing/PublishingService.php:462
 #: src/Rest/RestController.php:189
 #: src/Rest/RestController.php:238
 msgid "No campaign has that ID."
 msgstr ""
 
 #. translators: %d: version number.
-#: src/Admin/CampaignScreen.php:174
+#: src/Admin/CampaignScreen.php:175
 #, php-format
 msgid "Draft v%d · not published"
 msgstr ""
 
 #. translators: %d: version number.
-#: src/Admin/CampaignScreen.php:177
+#: src/Admin/CampaignScreen.php:178
 #, php-format
 msgid "Draft v%d not published"
 msgstr ""
 
 #. translators: 1: time span such as "2 hours", 2: name.
-#: src/Admin/CampaignScreen.php:180
+#: src/Admin/CampaignScreen.php:181
 #, php-format
 msgid "Edited %1$s ago"
 msgstr ""
 
 #. translators: %d: version number.
-#: src/Admin/CampaignScreen.php:197
+#: src/Admin/CampaignScreen.php:198
 #, php-format
 msgid "Publish v%d"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:200
+#: src/Admin/CampaignScreen.php:201
 #: src/Campaign/CampaignPostType.php:119
 msgid "Edit campaign"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:218
+#: src/Admin/CampaignScreen.php:219
 msgid "Archived: this campaign is on no site and can’t be edited. Restore it from More to edit and publish it again."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:234
+#: src/Admin/CampaignScreen.php:235
 msgid "Not published yet. Publish to start collecting views and leads. Results, sites and versions appear here once it’s live."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:247
+#: src/Admin/CampaignScreen.php:248
 msgid "Campaign sections"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:307
+#: src/Admin/CampaignScreen.php:308
 msgid "Goal: Button clicked"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:307
+#: src/Admin/CampaignScreen.php:308
 msgid "Goal: Form submitted"
 msgstr ""
 
 #. translators: %s: offer, such as "Free quote".
-#: src/Admin/CampaignScreen.php:311
+#: src/Admin/CampaignScreen.php:312
 #, php-format
 msgid "Offer: %s"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:326
-#: js/editor/index.js:515
+#: src/Admin/CampaignScreen.php:327
+#: js/editor/index.js:517
 msgid "Switch off"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:328
-#: js/editor/index.js:516
+#: src/Admin/CampaignScreen.php:329
+#: js/editor/index.js:518
 msgid "Switch on"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:331
+#: src/Admin/CampaignScreen.php:332
 msgid "Duplicate"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:335
+#: src/Admin/CampaignScreen.php:336
 msgid "Archive"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:336
+#: src/Admin/CampaignScreen.php:337
 msgid "Live somewhere: pause it first."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:336
+#: src/Admin/CampaignScreen.php:337
 msgid "A publish is scheduled: cancel it first."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:337
+#: src/Admin/CampaignScreen.php:338
 msgid "Archive this campaign? It leaves any site where it is paused, and can be restored later."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:340
+#: src/Admin/CampaignScreen.php:341
 msgid "Restore"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:359
+#: src/Admin/CampaignScreen.php:360
 msgid "More"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:379
+#: src/Admin/CampaignScreen.php:380
 msgid "Go"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:401
+#: src/Admin/CampaignScreen.php:402
 msgid "You are not allowed to change campaigns."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:410
+#: src/Admin/CampaignScreen.php:411
 msgid "Copy created as a new draft. It has no versions and is on no site until you publish it."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:415
+#: src/Admin/CampaignScreen.php:416
 msgid "Campaign archived."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:419
+#: src/Admin/CampaignScreen.php:420
 msgid "Campaign restored as a draft. Publish it to put it back on sites."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:425
+#: src/Admin/CampaignScreen.php:426
 msgid "Campaign switched off."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:425
+#: src/Admin/CampaignScreen.php:426
 msgid "Campaign switched on."
 msgstr ""
 
 #. translators: %d: number of versions.
-#: src/Admin/CampaignScreen.php:484
+#: src/Admin/CampaignScreen.php:485
 #, php-format
 msgid "Versions (%d)"
 msgstr ""
 
 #. translators: %d: number of leads in the chosen range.
-#: src/Admin/CampaignScreen.php:490
+#: src/Admin/CampaignScreen.php:491
 #, php-format
 msgid "Leads (%d)"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:492
+#: src/Admin/CampaignScreen.php:493
 msgid "Activity"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:514
-#: src/Admin/CampaignScreen.php:585
-#: src/Admin/CampaignScreen.php:696
-#: src/Admin/CampaignScreen.php:709
-#: js/editor/index.js:376
+#: src/Admin/CampaignScreen.php:515
+#: src/Admin/CampaignScreen.php:586
+#: src/Admin/CampaignScreen.php:697
+#: src/Admin/CampaignScreen.php:716
+#: js/editor/index.js:378
 msgid "Draft"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:571
+#: src/Admin/CampaignScreen.php:572
 msgid "Published"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:573
+#: src/Admin/CampaignScreen.php:574
 msgid "What changed"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:576
+#: src/Admin/CampaignScreen.php:577
 msgid "Rate"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:577
+#: src/Admin/CampaignScreen.php:578
 msgid "Actions"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:586
-#: js/editor/index.js:378
+#: src/Admin/CampaignScreen.php:587
+#: js/editor/index.js:380
 msgid "Not published yet"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:591
+#: src/Admin/CampaignScreen.php:592
 msgid "Open draft"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:593
-#: js/editor/index.js:419
-#: js/editor/index.js:484
+#: src/Admin/CampaignScreen.php:594
+#: js/editor/index.js:421
+#: js/editor/index.js:486
 msgid "Publish"
 msgstr ""
 
 #. translators: %d: number of sites.
-#: src/Admin/CampaignScreen.php:619
+#: src/Admin/CampaignScreen.php:620
 #: src/Admin/StatusChip.php:55
 #, php-format
 msgid "Live on %d site"
@@ -738,260 +738,260 @@ msgid_plural "Live on %d sites"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/CampaignScreen.php:625
+#: src/Admin/CampaignScreen.php:626
 msgid "Not live"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:648
+#: src/Admin/CampaignScreen.php:649
 msgid "Compare with draft"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:651
+#: src/Admin/CampaignScreen.php:652
 msgid "Roll back"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:672
+#: src/Admin/CampaignScreen.php:673
 msgid "That version does not exist."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:684
+#: src/Admin/CampaignScreen.php:685
 msgid "Versions"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:700
+#: src/Admin/CampaignScreen.php:707
 msgid "Settings that differ"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:702
+#: src/Admin/CampaignScreen.php:709
 msgid "None: only the content changed."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:707
+#: src/Admin/CampaignScreen.php:714
 msgid "Setting"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:758
+#: src/Admin/CampaignScreen.php:765
 msgid "Nothing recorded yet."
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:779
+#: src/Admin/CampaignScreen.php:786
 msgid "Full history in the audit log"
 msgstr ""
 
 #. translators: %s: saved condition name.
-#: src/Admin/CampaignScreen.php:800
+#: src/Admin/CampaignScreen.php:807
 #, php-format
 msgid "moved “%s” to another client"
 msgstr ""
 
 #. translators: %s: saved condition name.
-#: src/Admin/CampaignScreen.php:803
+#: src/Admin/CampaignScreen.php:810
 #, php-format
 msgid "removed a site definition of “%s”"
 msgstr ""
 
 #. translators: 1: saved condition name, 2: list of sites.
-#: src/Admin/CampaignScreen.php:806
+#: src/Admin/CampaignScreen.php:813
 #, php-format
 msgid "added a site definition of “%1$s” on %2$s"
 msgstr ""
 
 #. translators: 1: saved condition name, 2: list of sites.
-#: src/Admin/CampaignScreen.php:809
+#: src/Admin/CampaignScreen.php:816
 #, php-format
 msgid "changed a site definition of “%1$s” on %2$s"
 msgstr ""
 
 #. translators: %s: list of sites.
-#: src/Admin/CampaignScreen.php:812
+#: src/Admin/CampaignScreen.php:819
 #, php-format
 msgid "added %s"
 msgstr ""
 
 #. translators: %s: list of sites.
-#: src/Admin/CampaignScreen.php:817
+#: src/Admin/CampaignScreen.php:824
 #, php-format
 msgid "moved here from another definition, never on the shared rules: %s"
 msgstr ""
 
 #. translators: %s: list of sites.
-#: src/Admin/CampaignScreen.php:821
+#: src/Admin/CampaignScreen.php:828
 #, php-format
 msgid "back on the shared rules: %s"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:823
+#: src/Admin/CampaignScreen.php:830
 msgid "from each site’s next sync"
 msgstr ""
 
 #. translators: %s: list of sites.
-#: src/Admin/CampaignScreen.php:839
+#: src/Admin/CampaignScreen.php:846
 #, php-format
 msgid "on %s"
 msgstr ""
 
 #. translators: %s: version, such as v3.
-#: src/Admin/CampaignScreen.php:843
+#: src/Admin/CampaignScreen.php:850
 #, php-format
 msgid "published %s"
 msgstr ""
 
 #. translators: %s: version, such as v3.
-#: src/Admin/CampaignScreen.php:845
+#: src/Admin/CampaignScreen.php:852
 #, php-format
 msgid "rolled back to %s"
 msgstr ""
 
 #. translators: 1: version, 2: date and time.
-#: src/Admin/CampaignScreen.php:847
+#: src/Admin/CampaignScreen.php:854
 #, php-format
 msgid "scheduled %1$s for %2$s"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:848
+#: src/Admin/CampaignScreen.php:855
 msgid "cancelled the scheduled publish"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:849
+#: src/Admin/CampaignScreen.php:856
 msgid "paused the campaign"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:850
+#: src/Admin/CampaignScreen.php:857
 msgid "resumed the campaign"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:851
+#: src/Admin/CampaignScreen.php:858
 msgid "deleted the campaign"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:852
+#: src/Admin/CampaignScreen.php:859
 msgid "archived the campaign"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:853
+#: src/Admin/CampaignScreen.php:860
 msgid "restored the campaign"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:854
+#: src/Admin/CampaignScreen.php:861
 msgid "created the campaign as a copy"
 msgstr ""
 
 #. translators: %s: client name.
-#: src/Admin/CampaignScreen.php:855
+#: src/Admin/CampaignScreen.php:862
 #, php-format
 msgid "moved the campaign to %s"
 msgstr ""
 
 #. translators: %s: client name.
-#: src/Admin/CampaignScreen.php:855
+#: src/Admin/CampaignScreen.php:862
 msgid "moved the campaign to another client"
 msgstr ""
 
 #. translators: %s: client name.
-#: src/Admin/CampaignScreen.php:856
+#: src/Admin/CampaignScreen.php:863
 msgid "created a pairing key"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:857
+#: src/Admin/CampaignScreen.php:864
 msgid "connected a site"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:858
+#: src/Admin/CampaignScreen.php:865
 msgid "disconnected a site"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:859
+#: src/Admin/CampaignScreen.php:866
 msgid "a site disconnected itself"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:860
+#: src/Admin/CampaignScreen.php:867
 msgid "noticed a site URL change"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:861
+#: src/Admin/CampaignScreen.php:868
 msgid "confirmed a site move"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:862
+#: src/Admin/CampaignScreen.php:869
 msgid "promoted a staging site to live"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:863
+#: src/Admin/CampaignScreen.php:870
 msgid "moved a site to another client"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:864
+#: src/Admin/CampaignScreen.php:871
 msgid "marked a copied site as staging"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:865
+#: src/Admin/CampaignScreen.php:872
 msgid "paired a copied site as a new site"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:866
+#: src/Admin/CampaignScreen.php:873
 msgid "stopped waiting for a copied site"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:867
+#: src/Admin/CampaignScreen.php:874
 msgid "joined the hub as a site of its own"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:868
+#: src/Admin/CampaignScreen.php:875
 msgid "changed where leads from a site's own campaigns go"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:869
+#: src/Admin/CampaignScreen.php:876
 msgid "changed who gets a site's new-lead emails"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:870
+#: src/Admin/CampaignScreen.php:877
 msgid "changed site settings"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:872
+#: src/Admin/CampaignScreen.php:879
 msgid "added a destination"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:873
+#: src/Admin/CampaignScreen.php:880
 msgid "changed a destination"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:874
+#: src/Admin/CampaignScreen.php:881
 msgid "regenerated a destination's signing secret"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:875
+#: src/Admin/CampaignScreen.php:882
 msgid "disabled a destination"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:876
+#: src/Admin/CampaignScreen.php:883
 msgid "enabled a destination"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:877
+#: src/Admin/CampaignScreen.php:884
 msgid "deleted a destination"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:878
+#: src/Admin/CampaignScreen.php:885
 msgid "exported leads"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:879
+#: src/Admin/CampaignScreen.php:886
 msgid "deleted a lead"
 msgstr ""
 
-#: src/Admin/CampaignScreen.php:880
+#: src/Admin/CampaignScreen.php:887
 msgid "deleted leads past the retention period"
 msgstr ""
 
 #. translators: %s: number of days.
-#: src/Admin/CampaignScreen.php:881
+#: src/Admin/CampaignScreen.php:888
 #, php-format
 msgid "set lead retention to %s days"
 msgstr ""
 
 #. translators: %s: number of days.
-#: src/Admin/CampaignScreen.php:881
+#: src/Admin/CampaignScreen.php:888
 msgid "changed lead retention"
 msgstr ""
 
@@ -1234,8 +1234,8 @@ msgstr ""
 
 #: src/Admin/DashboardScreen.php:248
 #: src/Admin/LeadsListTable.php:266
-#: src/Admin/LeadsScreen.php:533
-#: src/Leads/LeadManager.php:150
+#: src/Admin/LeadsScreen.php:536
+#: src/Leads/LeadManager.php:170
 msgid "(deleted campaign)"
 msgstr ""
 
@@ -1363,7 +1363,7 @@ msgid "Emailed"
 msgstr ""
 
 #: src/Admin/LeadsScreen.php:323
-#: src/Admin/LeadsScreen.php:546
+#: src/Admin/LeadsScreen.php:549
 msgid "Email failed"
 msgstr ""
 
@@ -1411,178 +1411,184 @@ msgstr ""
 msgid "Consent"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:414
-#: src/Privacy/LeadPrivacy.php:111
+#: src/Admin/LeadsScreen.php:415
+#: src/Privacy/LeadPrivacy.php:110
 msgid "Given"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:416
+#: src/Admin/LeadsScreen.php:417
+#: src/Notifications/LeadNotifier.php:226
+#: src/Privacy/LeadPrivacy.php:112
+msgid "Not shown"
+msgstr ""
+
+#: src/Admin/LeadsScreen.php:419
 #: src/Privacy/LeadPrivacy.php:111
 msgid "Not given"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:434
-#: src/Notifications/LeadNotifier.php:229
+#: src/Admin/LeadsScreen.php:437
+#: src/Notifications/LeadNotifier.php:230
 msgid "This visit"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:436
-#: src/Notifications/LeadNotifier.php:228
-#: src/Privacy/LeadPrivacy.php:117
+#: src/Admin/LeadsScreen.php:439
+#: src/Notifications/LeadNotifier.php:229
+#: src/Privacy/LeadPrivacy.php:123
 msgid "First visit"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:439
-#: src/Admin/LeadsScreen.php:446
-#: src/Admin/LeadsScreen.php:459
+#: src/Admin/LeadsScreen.php:442
+#: src/Admin/LeadsScreen.php:449
+#: src/Admin/LeadsScreen.php:462
 msgid "Source"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:440
+#: src/Admin/LeadsScreen.php:443
 msgid "Medium"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:442
+#: src/Admin/LeadsScreen.php:445
 #: js/editor/conditions.js:311
 msgid "Term"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:443
+#: src/Admin/LeadsScreen.php:446
 msgid "Content"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:460
+#: src/Admin/LeadsScreen.php:463
 msgid "(direct)"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:467
+#: src/Admin/LeadsScreen.php:470
 msgid "Referrer"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:470
+#: src/Admin/LeadsScreen.php:473
 msgid "Landing page"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:477
+#: src/Admin/LeadsScreen.php:480
 msgid "Click IDs"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:480
+#: src/Admin/LeadsScreen.php:483
 msgid "None found"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:487
+#: src/Admin/LeadsScreen.php:490
 msgid "Visits"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:490
-#: src/Privacy/LeadPrivacy.php:121
+#: src/Admin/LeadsScreen.php:493
+#: src/Privacy/LeadPrivacy.php:127
 msgid "Pages viewed"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:500
+#: src/Admin/LeadsScreen.php:503
 msgid "Recorded in the visitor's browser on this site only. Click IDs can be missing when browsers remove them."
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:525
+#: src/Admin/LeadsScreen.php:528
 msgid "Close lead"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:535
-#: src/Notifications/LeadNotifier.php:226
-#: src/Privacy/LeadPrivacy.php:93
+#: src/Admin/LeadsScreen.php:538
+#: src/Notifications/LeadNotifier.php:227
+#: src/Privacy/LeadPrivacy.php:94
 #: js/editor/conditions.js:48
 #: js/editor/conditions.js:220
 msgid "Page"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:538
-#: src/Privacy/LeadPrivacy.php:81
+#: src/Admin/LeadsScreen.php:541
+#: src/Privacy/LeadPrivacy.php:82
 msgid "Lead ID"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:541
+#: src/Admin/LeadsScreen.php:544
 #: src/Notifications/LeadNotifier.php:138
 msgid "Email"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:544
+#: src/Admin/LeadsScreen.php:547
 msgid "Sent"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:552
+#: src/Admin/LeadsScreen.php:555
 msgid "Fields"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:569
+#: src/Admin/LeadsScreen.php:572
 msgid "Campaign tracking (UTM)"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:592
+#: src/Admin/LeadsScreen.php:595
 msgid "Export lead"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:593
+#: src/Admin/LeadsScreen.php:596
 msgid "Permanently delete this lead? This can’t be undone."
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:598
+#: src/Admin/LeadsScreen.php:601
 msgid "Delete lead"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:616
+#: src/Admin/LeadsScreen.php:619
 msgid "Why it showed"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:618
+#: src/Admin/LeadsScreen.php:621
 msgid "Explanation not available."
 msgstr ""
 
 #. translators: %s: trigger, such as "scroll".
-#: src/Admin/LeadsScreen.php:628
+#: src/Admin/LeadsScreen.php:631
 #, php-format
 msgid "Trigger: %s"
 msgstr ""
 
 #. translators: %s: campaign name.
-#: src/Admin/LeadsScreen.php:631
+#: src/Admin/LeadsScreen.php:634
 #, php-format
 msgid "Outranked %s"
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:643
+#: src/Admin/LeadsScreen.php:646
 msgid "Leads are kept until you delete them."
 msgstr ""
 
 #. translators: %d: number of days.
-#: src/Admin/LeadsScreen.php:645
+#: src/Admin/LeadsScreen.php:648
 #, php-format
 msgid "Leads are deleted automatically %d day after they arrive."
 msgid_plural "Leads are deleted automatically %d days after they arrive."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/LeadsScreen.php:648
+#: src/Admin/LeadsScreen.php:651
 msgid "Change in Settings"
 msgstr ""
 
 #. translators: %s: number of leads.
-#: src/Admin/LeadsScreen.php:669
+#: src/Admin/LeadsScreen.php:672
 #, php-format
 msgid "%s lead deleted."
 msgid_plural "%s leads deleted."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/LeadsScreen.php:735
+#: src/Admin/LeadsScreen.php:738
 msgid "You are not allowed to export leads."
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:761
+#: src/Admin/LeadsScreen.php:764
 msgid "You are not allowed to delete leads."
 msgstr ""
 
-#: src/Admin/LeadsScreen.php:787
+#: src/Admin/LeadsScreen.php:790
 msgid "You are not allowed to change leads."
 msgstr ""
 
@@ -1916,12 +1922,12 @@ msgid "Role saved."
 msgstr ""
 
 #: src/Admin/SetupCard.php:46
-#: js/editor/index.js:709
+#: js/editor/index.js:711
 msgid "Triggers"
 msgstr ""
 
 #: src/Admin/SetupCard.php:47
-#: js/editor/index.js:856
+#: js/editor/index.js:858
 msgid "Display conditions"
 msgstr ""
 
@@ -2225,7 +2231,7 @@ msgid "minutes"
 msgstr ""
 
 #: src/Blocks/Countdown.php:230
-#: js/editor/index.js:656
+#: js/editor/index.js:658
 msgid "seconds"
 msgstr ""
 
@@ -2376,84 +2382,84 @@ msgid_plural "%d campaign images could not be copied from the hub. Their campaig
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Editor/Editor.php:50
+#: src/Editor/Editor.php:51
 msgid "Campaign Bandit lead capture"
 msgstr ""
 
-#: src/Forms/FormBlocks.php:73
+#: src/Forms/FormBlocks.php:102
 msgid "Leave this field empty"
 msgstr ""
 
-#: src/Forms/FormBlocks.php:74
+#: src/Forms/FormBlocks.php:103
 #: js/blocks/form/index.js:135
 msgid "Submit"
 msgstr ""
 
-#: src/Forms/FormBlocks.php:75
-#: js/blocks/success/index.js:14
+#: src/Forms/FormBlocks.php:104
+#: js/blocks/success/index.js:23
 msgid "Thank you!"
 msgstr ""
 
-#: src/Forms/FormBlocks.php:233
-#: js/blocks/choice/index.js:118
+#: src/Forms/FormBlocks.php:315
+#: js/blocks/choice/index.js:151
 #: js/editor/conditions.js:316
 msgid "Choose…"
 msgstr ""
 
-#: src/Forms/FormBlocks.php:272
-#: src/Forms/FormBlocks.php:320
-#: js/blocks/choice/index.js:31
+#: src/Forms/FormBlocks.php:353
+#: src/Forms/FormBlocks.php:401
+#: js/blocks/choice/index.js:68
 #: js/blocks/field-edit.js:158
 #: js/blocks/long-text/index.js:26
 msgid "(required)"
 msgstr ""
 
-#: src/Frontend/Frontend.php:210
+#: src/Frontend/Frontend.php:230
 msgid "This field is required."
 msgstr ""
 
-#: src/Frontend/Frontend.php:211
+#: src/Frontend/Frontend.php:231
 msgid "Enter a valid email address."
 msgstr ""
 
-#: src/Frontend/Frontend.php:212
+#: src/Frontend/Frontend.php:232
 msgid "Enter a valid phone number."
 msgstr ""
 
-#: src/Frontend/Frontend.php:213
+#: src/Frontend/Frontend.php:233
 msgid "Enter a valid date."
 msgstr ""
 
-#: src/Frontend/Frontend.php:214
+#: src/Frontend/Frontend.php:234
 msgid "Choose a date in the range allowed."
 msgstr ""
 
-#: src/Frontend/Frontend.php:215
-#: src/Leads/LeadService.php:81
+#: src/Frontend/Frontend.php:235
+#: src/Leads/LeadService.php:85
 msgid "Please check the highlighted fields."
 msgstr ""
 
-#: src/Frontend/Frontend.php:216
-#: src/Leads/LeadService.php:119
+#: src/Frontend/Frontend.php:236
+#: src/Leads/LeadService.php:123
 msgid "Your details could not be sent. Please try again."
 msgstr ""
 
-#: src/Frontend/Frontend.php:217
+#: src/Frontend/Frontend.php:237
 msgid "Sending…"
 msgstr ""
 
 #. translators: %s: campaign name.
-#: src/Frontend/Frontend.php:219
+#: src/Frontend/Frontend.php:239
 #, php-format
 msgid "Preview of “%s”. Only you see it, and nothing is sent or counted."
 msgstr ""
 
-#: src/Frontend/Frontend.php:220
+#: src/Frontend/Frontend.php:240
 msgid "Exit preview"
 msgstr ""
 
 #. translators: %s: DB-IP, as a link.
-#: src/Frontend/Frontend.php:222
+#: src/Frontend/Frontend.php:242
 #, php-format
 msgid "IP geolocation by %s"
 msgstr ""
@@ -2482,16 +2488,16 @@ msgstr ""
 msgid "The country index could not be saved."
 msgstr ""
 
-#: src/Leads/LeadService.php:51
-#: src/Leads/LeadService.php:76
+#: src/Leads/LeadService.php:53
+#: src/Leads/LeadService.php:80
 msgid "This form could not be sent."
 msgstr ""
 
-#: src/Leads/LeadService.php:63
+#: src/Leads/LeadService.php:65
 msgid "This form is no longer available. Please reload the page."
 msgstr ""
 
-#: src/Leads/LeadService.php:68
+#: src/Leads/LeadService.php:70
 msgid "Too many submissions. Please try again in a few minutes."
 msgstr ""
 
@@ -2537,35 +2543,35 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: src/Notifications/LeadNotifier.php:227
+#: src/Notifications/LeadNotifier.php:228
 msgid "Submitted"
 msgstr ""
 
-#: src/Notifications/LeadNotifier.php:230
+#: src/Notifications/LeadNotifier.php:231
 msgid "Open lead"
 msgstr ""
 
 #. translators: %s: the lead's name or email address.
-#: src/Notifications/LeadNotifier.php:232
+#: src/Notifications/LeadNotifier.php:233
 #, php-format
 msgid "Reply to this email to answer %s directly."
 msgstr ""
 
-#: src/Notifications/LeadNotifier.php:233
+#: src/Notifications/LeadNotifier.php:234
 msgid "This lead left no email address."
 msgstr ""
 
 #. translators: %s: site address.
-#: src/Notifications/LeadNotifier.php:235
+#: src/Notifications/LeadNotifier.php:236
 #, php-format
 msgid "Sent by Campaign Bandit on %s."
 msgstr ""
 
-#: src/Notifications/LeadNotifier.php:236
+#: src/Notifications/LeadNotifier.php:237
 msgid "Change who gets these emails in Campaign Bandit › Settings."
 msgstr ""
 
-#: src/Notifications/LeadNotifier.php:280
+#: src/Notifications/LeadNotifier.php:281
 msgid "WordPress couldn't hand the email to your mail server. Sites often need an SMTP plugin to send email reliably."
 msgstr ""
 
@@ -2579,99 +2585,217 @@ msgstr ""
 
 #: src/Privacy/LeadPrivacy.php:45
 #: src/Privacy/LeadPrivacy.php:59
-#: src/Privacy/LeadPrivacy.php:140
+#: src/Privacy/LeadPrivacy.php:146
 msgid "Campaign Bandit leads"
 msgstr ""
 
-#: src/Privacy/LeadPrivacy.php:104
+#: src/Privacy/LeadPrivacy.php:105
 msgid "Consent: contact about this request"
 msgstr ""
 
-#: src/Privacy/LeadPrivacy.php:105
+#: src/Privacy/LeadPrivacy.php:106
 msgid "Consent: email marketing"
 msgstr ""
 
-#: src/Privacy/LeadPrivacy.php:106
+#: src/Privacy/LeadPrivacy.php:107
 msgid "Consent: text messages"
 msgstr ""
 
-#: src/Privacy/LeadPrivacy.php:141
+#: src/Privacy/LeadPrivacy.php:147
 msgid "Details you submitted through forms on this site."
 msgstr ""
 
-#: src/Privacy/LeadPrivacy.php:174
+#: src/Privacy/LeadPrivacy.php:180
 msgid "Some Campaign Bandit leads could not be deleted. Try again, or delete them on the Leads screen."
 msgstr ""
 
-#: src/Privacy/LeadPrivacy.php:189
+#: src/Privacy/LeadPrivacy.php:195
 msgid "We keep these details until we delete them, or until you ask us to."
 msgstr ""
 
 #. translators: %d: number of days.
-#: src/Privacy/LeadPrivacy.php:191
+#: src/Privacy/LeadPrivacy.php:197
 #, php-format
 msgid "We delete these details automatically after %d days, or sooner if you ask us to."
 msgstr ""
 
-#: src/Privacy/LeadPrivacy.php:196
+#: src/Privacy/LeadPrivacy.php:202
 msgid "When you fill in a form in one of our popups, slide-ins, bars or inline forms, we store what you entered, the consent texts you agreed to or declined, the page you were on and when, and where you came from: campaign tracking values (such as utm_source), the referring site, the page you first landed on, the last few pages you viewed on this site, how many visits you made and any ad click identifiers. Your browser keeps that last part for this site only, for up to 90 days after your last visit, and sends it only when you submit a form. Where this site asks for cookie consent, it is kept only after you agree to marketing cookies. If this site uses Google Analytics or Google Tag Manager, it is told when a campaign is shown, closed or completed, without anything you entered."
 msgstr ""
 
-#: src/Privacy/LeadPrivacy.php:198
+#: src/Privacy/LeadPrivacy.php:204
 msgid "To decide which campaign to show and how often, your browser keeps a small record on your device of which campaigns you have seen, closed or answered. It holds no personal data and is not sent to us. We do not store your IP address."
 msgstr ""
 
-#: src/Publishing/PublishingService.php:79
-#: src/Publishing/PublishingService.php:152
+#: src/Publishing/PublishingService.php:80
+#: src/Publishing/PublishingService.php:153
 msgid "The campaign could not be published. Try again."
 msgstr ""
 
-#: src/Publishing/PublishingService.php:237
+#: src/Publishing/PublishingService.php:238
 msgid "This campaign has not been published yet."
 msgstr ""
 
-#: src/Publishing/PublishingService.php:295
+#: src/Publishing/PublishingService.php:314
 msgid "Add some content."
 msgstr ""
 
-#: src/Publishing/PublishingService.php:296
-#: js/editor/index.js:147
+#: src/Publishing/PublishingService.php:315
+#: js/editor/index.js:149
 msgid "Choose a trigger, such as on click or after a delay."
 msgstr ""
 
-#: src/Publishing/PublishingService.php:297
+#: src/Publishing/PublishingService.php:316
 msgid "A campaign can have only one form. Keep one Form block and remove the others."
 msgstr ""
 
+#: src/Publishing/PublishingService.php:317
+msgid "A Consent block shows no text. Write what the visitor agrees to, or give its copy variable a value."
+msgstr ""
+
 #. translators: 1: image file name, 2: size in KB.
-#: src/Publishing/PublishingService.php:299
+#: src/Publishing/PublishingService.php:319
 #, php-format
 msgid "Image %1$s is %2$s KB. Keep each image under 200 KB, so the page stays fast."
 msgstr ""
 
 #. translators: %s: size in KB.
-#: src/Publishing/PublishingService.php:301
+#: src/Publishing/PublishingService.php:321
 #, php-format
 msgid "The campaign’s images weigh %s KB together. Keep them under 500 KB."
 msgstr ""
 
 #. translators: 1: block name such as "Paragraph", 2: contrast ratio such as "2.1", 3: ratio needed such as "4.5".
-#: src/Publishing/PublishingService.php:303
+#: src/Publishing/PublishingService.php:323
 #, php-format
 msgid "Text in a %1$s block is hard to read: %2$s:1 against its background (needs %3$s:1)."
 msgstr ""
 
 #. translators: %s: the tokens, such as "{{city}}, {{offer}}".
-#: src/Publishing/PublishingService.php:305
+#: src/Publishing/PublishingService.php:325
 #, php-format
 msgid "The text uses %s, which this campaign doesn’t define. Visitors will see it as written."
 msgstr ""
 
-#: src/Publishing/PublishingService.php:370
+#. translators: %s: form field label.
+#: src/Publishing/PublishingService.php:327
+#, php-format
+msgid "The field “%s” shows as a dropdown, which shows labels only. The descriptions and images of its options are not shown."
+msgstr ""
+
+#. translators: %s: form field label.
+#: src/Publishing/PublishingService.php:329
+#, php-format
+msgid "The field “%s” takes one answer and has more than one option chosen by default. The first is used."
+msgstr ""
+
+#. translators: 1: form field label, 2: option label.
+#: src/Publishing/PublishingService.php:331
+#, php-format
+msgid "The field “%1$s” has more than one option with the label “%2$s”. A lead can’t say which was chosen."
+msgstr ""
+
+#. translators: 1: the option's place in the list, such as "#3", 2: form field label.
+#: src/Publishing/PublishingService.php:333
+#, php-format
+msgid "Option %1$s in the field “%2$s” has an image and no label. Give it a label, or remove the image."
+msgstr ""
+
+#. translators: 1: option label, 2: form field label.
+#: src/Publishing/PublishingService.php:335
+#, php-format
+msgid "The image of the option “%1$s” in the field “%2$s” is not a JPG, PNG, GIF, WebP or AVIF file from this site’s media library. Choose one from the library."
+msgstr ""
+
+#. translators: 1: option label, 2: form field label, 3: width in pixels, 4: height in pixels.
+#: src/Publishing/PublishingService.php:337
+#, php-format
+msgid "The image of the option “%1$s” in the field “%2$s” has no width and height, or not those of its file, which is %3$d by %4$d pixels. Choose the image again."
+msgstr ""
+
+#. translators: %s: block name, such as "Form".
+#: src/Publishing/PublishingService.php:339
+#, php-format
+msgid "The block “%s” can’t have an answer condition. The Form block, a block that contains it and the Success screen block always show. Remove the condition."
+msgstr ""
+
+#. translators: 1: block name or form field label, 2: label of the field the rule reads.
+#: src/Publishing/PublishingService.php:342
+#, php-format
+msgid "The answer condition on “%1$s” has a rule on the field “%2$s” with no value. Choose a value, or remove the rule."
+msgstr ""
+
+#. translators: %s: block name or form field label.
+#: src/Publishing/PublishingService.php:344
+#, php-format
+msgid "The answer condition on “%s” has a rule with no field. Choose a field, or remove the rule."
+msgstr ""
+
+#. translators: 1: block name or form field label, 2: field key.
+#: src/Publishing/PublishingService.php:346
+#, php-format
+msgid "The answer condition on “%1$s” reads the field key “%2$s”, which the form does not have."
+msgstr ""
+
+#. translators: 1: block name or form field label, 2: label of the field the rule reads.
+#: src/Publishing/PublishingService.php:348
+#, php-format
+msgid "The answer condition on “%1$s” asks something the field “%2$s” can’t answer. “Is” and “is any of” read a Choice field. “Is answered” reads any field but a Hidden one."
+msgstr ""
+
+#. translators: 1: block name or form field label, 2: label of the field the rule reads.
+#: src/Publishing/PublishingService.php:350
+#, php-format
+msgid "The answer condition on “%1$s” reads the field “%2$s”, which does not come before it in the form. A field can depend only on fields before it."
+msgstr ""
+
+#. translators: 1: block name or form field label, 2: the value or values, 3: label of the field the rule reads.
+#: src/Publishing/PublishingService.php:352
+#, php-format
+msgid "The answer condition on “%1$s” looks for “%2$s”, which is not an option of the field “%3$s”."
+msgstr ""
+
+#. translators: 1: field key, 2: block name such as "Heading". Keep the braces and "field:".
+#: src/Publishing/PublishingService.php:355
+#, php-format
+msgid "{{field:%1$s}} is in an address or a setting of a %2$s block. A visitor’s answer can show only in text."
+msgstr ""
+
+#. translators: %1$s: field key. Keep the braces and "field:".
+#: src/Publishing/PublishingService.php:357
+#, php-format
+msgid "{{field:%1$s}} is in the form’s own success message. This campaign has a Success screen block: move it there."
+msgstr ""
+
+#. translators: 1: field key, 2: block name such as "Heading". Keep the braces and "field:".
+#: src/Publishing/PublishingService.php:359
+#, php-format
+msgid "{{field:%1$s}} is in a %2$s block outside the success screen. A visitor’s answer can show only in the text of the success screen."
+msgstr ""
+
+#. translators: %1$s: field key. Keep the braces and "field:".
+#: src/Publishing/PublishingService.php:362
+#, php-format
+msgid "The token {{field:%1$s}} has a line break in it. Write it on one line."
+msgstr ""
+
+#. translators: %1$s: field key. Keep the braces and "field:".
+#: src/Publishing/PublishingService.php:364
+#, php-format
+msgid "The text uses {{field:%1$s}}, and the form has no field with the key “%1$s”."
+msgstr ""
+
+#. translators: 1: field key, 2: form field label. Keep the braces and "field:".
+#: src/Publishing/PublishingService.php:366
+#, php-format
+msgid "{{field:%1$s}} names the field “%2$s”. A Consent or a Hidden field can’t be shown as an answer."
+msgstr ""
+
+#: src/Publishing/PublishingService.php:458
 msgid "You are not allowed to publish campaigns."
 msgstr ""
 
-#: src/Publishing/PublishingService.php:377
+#: src/Publishing/PublishingService.php:465
 msgid "This campaign is archived. Restore it before publishing it."
 msgstr ""
 
@@ -2691,7 +2815,7 @@ msgstr ""
 msgid "%1$s has finished a draft of \"%2$s\" and would like it published."
 msgstr ""
 
-#: src/Rest/RestController.php:268
+#: src/Rest/RestController.php:270
 msgid "Not found."
 msgstr ""
 
@@ -2719,36 +2843,105 @@ msgstr ""
 msgid "Administrators already have everything Campaign Bandit can do."
 msgstr ""
 
-#: js/blocks/choice/index.js:38
-msgid "Options (one per line)"
-msgstr ""
-
-#: js/blocks/choice/index.js:51
+#: js/blocks/choice/index.js:81
 msgid "Visitors can choose several"
 msgstr ""
 
-#: js/blocks/choice/index.js:60
+#: js/blocks/choice/index.js:92
 msgid "Show as"
 msgstr ""
 
-#: js/blocks/choice/index.js:69
+#: js/blocks/choice/index.js:101
+#: js/blocks/choice/option-list.js:185
 msgid "Options"
 msgstr ""
 
-#: js/blocks/choice/index.js:73
+#: js/blocks/choice/index.js:105
 msgid "Chips (buttons in a row)"
 msgstr ""
 
-#: js/blocks/choice/index.js:83
+#: js/blocks/choice/index.js:115
 msgid "Dropdown"
 msgstr ""
 
-#: js/blocks/choice/index.js:96
+#: js/blocks/choice/index.js:128
 msgid "First entry"
 msgstr ""
 
-#: js/blocks/choice/index.js:97
+#: js/blocks/choice/index.js:129
 msgid "Shown until the visitor picks. Leave empty for \"Choose…\"."
+msgstr ""
+
+#: js/blocks/choice/option-list.js:89
+msgid "Image"
+msgstr ""
+
+#: js/blocks/choice/option-list.js:103
+msgid "Replace"
+msgstr ""
+
+#: js/blocks/choice/option-list.js:104
+msgid "Choose image"
+msgstr ""
+
+#: js/blocks/choice/option-list.js:114
+msgid "Remove"
+msgstr ""
+
+#: js/blocks/choice/option-list.js:120
+msgid "That image could not be read. Choose another one."
+msgstr ""
+
+#. translators: %d: the option's place in the list.
+#: js/blocks/choice/option-list.js:192
+#, js-format
+msgid "Option %d"
+msgstr ""
+
+#. translators: %d: the option's place in the list.
+#: js/blocks/choice/option-list.js:220
+#, js-format
+msgid "Label of option %d"
+msgstr ""
+
+#. translators: %s: option label.
+#: js/blocks/choice/option-list.js:264
+#, js-format
+msgid "Move up: %s"
+msgstr ""
+
+#. translators: %s: option label.
+#: js/blocks/choice/option-list.js:277
+#, js-format
+msgid "Move down: %s"
+msgstr ""
+
+#. translators: %s: option label.
+#: js/blocks/choice/option-list.js:289
+#, js-format
+msgid "Settings: %s"
+msgstr ""
+
+#. translators: %s: option label.
+#: js/blocks/choice/option-list.js:300
+#, js-format
+msgid "Remove: %s"
+msgstr ""
+
+#: js/blocks/choice/option-list.js:320
+msgid "Description"
+msgstr ""
+
+#: js/blocks/choice/option-list.js:341
+msgid "Chosen by default"
+msgstr ""
+
+#: js/blocks/choice/option-list.js:361
+msgid "Add option"
+msgstr ""
+
+#: js/blocks/choice/option-list.js:365
+msgid "A dropdown shows labels only."
 msgstr ""
 
 #: js/blocks/consent/index.js:22
@@ -2816,7 +3009,7 @@ msgid "Screen readers still read it. Use on single-field forms, with a placehold
 msgstr ""
 
 #: js/blocks/field-edit.js:109
-#: js/editor/index.js:713
+#: js/editor/index.js:715
 msgid "Required"
 msgstr ""
 
@@ -2917,15 +3110,27 @@ msgstr ""
 msgid "Choose which inline campaign shows here."
 msgstr ""
 
-#: js/blocks/success/index.js:19
+#: js/blocks/success/index.js:28
 msgid "We’ve got your details and will be in touch soon."
 msgstr ""
 
-#: js/blocks/success/index.js:32
+#: js/blocks/success/index.js:41
 msgid "Close"
 msgstr ""
 
-#: js/blocks/success/index.js:45
+#: js/blocks/success/index.js:65
+msgid "Answers in the text"
+msgstr ""
+
+#: js/blocks/success/index.js:69
+msgid "Paste one into any text on this screen. Visitors read their own answer in its place."
+msgstr ""
+
+#: js/blocks/success/index.js:73
+msgid "The campaign’s form has no field whose answer can be shown here."
+msgstr ""
+
+#: js/blocks/success/index.js:93
 msgid "Success screen · shown after the form is sent, in place of the blocks beside it"
 msgstr ""
 
@@ -3337,258 +3542,258 @@ msgstr ""
 msgid "This campaign is hidden where these rules match, and shown everywhere else."
 msgstr ""
 
-#: js/editor/index.js:209
+#: js/editor/index.js:211
 msgid "Review & publish"
 msgstr ""
 
 #. translators: %d: number of checks with errors.
-#: js/editor/index.js:213
+#: js/editor/index.js:215
 #, js-format
 msgid "%d to fix"
 msgstr ""
 
 #. translators: %d: how many people were emailed.
-#: js/editor/index.js:266
+#: js/editor/index.js:268
 #, js-format
 msgid "Asked %d person who can publish to take a look."
 msgstr ""
 
-#: js/editor/index.js:272
+#: js/editor/index.js:274
 msgid "Your request is on the record, but nobody on this site can publish yet."
 msgstr ""
 
-#: js/editor/index.js:282
+#: js/editor/index.js:284
 msgid "The request could not be sent."
 msgstr ""
 
-#: js/editor/index.js:302
+#: js/editor/index.js:304
 msgid "Publish requested"
 msgstr ""
 
-#: js/editor/index.js:303
+#: js/editor/index.js:305
 msgid "Request publish"
 msgstr ""
 
 #. translators: %d: version number.
-#: js/editor/index.js:343
+#: js/editor/index.js:345
 #, js-format
 msgid "Published as version %d. It is live on this site."
 msgstr ""
 
-#: js/editor/index.js:349
+#: js/editor/index.js:351
 msgid "Campaign updated."
 msgstr ""
 
-#: js/editor/index.js:367
+#: js/editor/index.js:369
 msgid "design"
 msgstr ""
 
-#: js/editor/index.js:368
+#: js/editor/index.js:370
 msgid "form fields"
 msgstr ""
 
-#: js/editor/index.js:369
+#: js/editor/index.js:371
 msgid "rules"
 msgstr ""
 
 #. translators: %d: live version number.
-#: js/editor/index.js:386
+#: js/editor/index.js:388
 #, js-format
 msgid "Live · v%d"
 msgstr ""
 
 #. translators: %d: version number.
-#: js/editor/index.js:391
+#: js/editor/index.js:393
 #, js-format
 msgid "Switched off · v%d"
 msgstr ""
 
 #. translators: 1: what is not live, such as "rules, design". 2: the live version number.
-#: js/editor/index.js:401
+#: js/editor/index.js:403
 #, js-format
 msgid "Not live yet: %1$s. Visitors see v%2$d."
 msgstr ""
 
 #. translators: %d: next version number.
-#: js/editor/index.js:410
+#: js/editor/index.js:412
 #, js-format
 msgid "Changes publish as v%d"
 msgstr ""
 
-#: js/editor/index.js:434
+#: js/editor/index.js:436
 msgid "Save the draft to start."
 msgstr ""
 
-#: js/editor/index.js:441
+#: js/editor/index.js:443
 msgid "Before you publish"
 msgstr ""
 
-#: js/editor/index.js:458
+#: js/editor/index.js:460
 msgid "A Manager or Administrator publishes campaigns."
 msgstr ""
 
-#: js/editor/index.js:478
+#: js/editor/index.js:480
 msgid "Publish to sites…"
 msgstr ""
 
-#: js/editor/index.js:480
+#: js/editor/index.js:482
 msgid "Publish new version"
 msgstr ""
 
-#: js/editor/index.js:494
+#: js/editor/index.js:496
 msgid "Sites, versions and activity"
 msgstr ""
 
-#: js/editor/index.js:521
+#: js/editor/index.js:523
 msgid "Unsaved changes are saved when you publish."
 msgstr ""
 
-#: js/editor/index.js:534
+#: js/editor/index.js:536
 msgid "Trigger class"
 msgstr ""
 
-#: js/editor/index.js:535
+#: js/editor/index.js:537
 msgid "Add this class to any button or link that should open the campaign."
 msgstr ""
 
-#: js/editor/index.js:544
+#: js/editor/index.js:546
 msgid "Shortcode"
 msgstr ""
 
-#: js/editor/index.js:545
+#: js/editor/index.js:547
 msgid "Or place it with the Campaign Bandit Inline block."
 msgstr ""
 
-#: js/editor/index.js:564
-#: js/editor/index.js:634
+#: js/editor/index.js:566
+#: js/editor/index.js:636
 msgid "On click"
 msgstr ""
 
-#: js/editor/index.js:571
+#: js/editor/index.js:573
 msgid "After a delay"
 msgstr ""
 
-#: js/editor/index.js:636
+#: js/editor/index.js:638
 msgid "Any element with the trigger class, the data-cbandit-open attribute, or a #cbandit- link opens it. Find the class in the Publish panel."
 msgstr ""
 
-#: js/editor/index.js:646
+#: js/editor/index.js:648
 msgid "After"
 msgstr ""
 
-#: js/editor/index.js:648
+#: js/editor/index.js:650
 msgid "Seconds"
 msgstr ""
 
-#: js/editor/index.js:686
+#: js/editor/index.js:688
 msgid "Modal: centred over the page. Inline: placed in content with the block or shortcode."
 msgstr ""
 
-#: js/editor/index.js:716
+#: js/editor/index.js:718
 msgid "Add one or more. Whichever happens first opens the campaign."
 msgstr ""
 
 #. translators: %s: trigger, such as "On click".
-#: js/editor/index.js:729
+#: js/editor/index.js:731
 #, js-format
 msgid "Remove “%s”"
 msgstr ""
 
-#: js/editor/index.js:738
+#: js/editor/index.js:740
 msgid "This campaign also opens in a way that was set outside this editor. It is kept as it is."
 msgstr ""
 
-#: js/editor/index.js:746
+#: js/editor/index.js:748
 msgid "Add a trigger"
 msgstr ""
 
-#: js/editor/index.js:756
+#: js/editor/index.js:758
 msgid "Add another trigger…"
 msgstr ""
 
-#: js/editor/index.js:760
+#: js/editor/index.js:762
 msgid "Select a trigger…"
 msgstr ""
 
-#: js/editor/index.js:787
-#: js/editor/index.js:794
+#: js/editor/index.js:789
+#: js/editor/index.js:796
 msgid "Goal"
 msgstr ""
 
-#: js/editor/index.js:788
+#: js/editor/index.js:790
 msgid "What counts as a conversion. Form: a form in the campaign is submitted. Button: a button marked \"Counts as the goal\" is clicked or tapped, including Call and Text us buttons."
 msgstr ""
 
-#: js/editor/index.js:799
+#: js/editor/index.js:801
 msgid "Form submitted"
 msgstr ""
 
-#: js/editor/index.js:806
+#: js/editor/index.js:808
 msgid "Button clicked"
 msgstr ""
 
-#: js/editor/index.js:817
-#: js/editor/index.js:826
+#: js/editor/index.js:819
+#: js/editor/index.js:828
 msgid "Offer"
 msgstr ""
 
-#: js/editor/index.js:818
+#: js/editor/index.js:820
 msgid "What it offers, such as “Free quote”. Campaigns with the same offer can hide each other after a sign-up."
 msgstr ""
 
-#: js/editor/index.js:828
+#: js/editor/index.js:830
 msgid "Free quote"
 msgstr ""
 
-#: js/editor/index.js:860
+#: js/editor/index.js:862
 msgid "Rules"
 msgstr ""
 
-#: js/editor/index.js:861
+#: js/editor/index.js:863
 msgid "Pages, URLs, devices and more. With no rules, the campaign can show to everyone, on every page."
 msgstr ""
 
-#: js/editor/index.js:873
+#: js/editor/index.js:875
 msgid "Page exclusions"
 msgstr ""
 
-#: js/editor/index.js:874
+#: js/editor/index.js:876
 msgid "The site’s default exclusions. The cart and checkout are added when WooCommerce is running. Turn off only if this campaign belongs on those pages."
 msgstr ""
 
-#: js/editor/index.js:880
+#: js/editor/index.js:882
 msgid "Never on the login and admin pages"
 msgstr ""
 
-#: js/editor/index.js:917
+#: js/editor/index.js:919
 msgid "Notifications"
 msgstr ""
 
-#: js/editor/index.js:921
+#: js/editor/index.js:923
 msgid "Email new leads to"
 msgstr ""
 
-#: js/editor/index.js:925
+#: js/editor/index.js:927
 msgid "The addresses in Settings"
 msgstr ""
 
-#: js/editor/index.js:932
+#: js/editor/index.js:934
 msgid "These addresses"
 msgstr ""
 
-#: js/editor/index.js:936
+#: js/editor/index.js:938
 msgid "Don't send"
 msgstr ""
 
-#: js/editor/index.js:946
+#: js/editor/index.js:948
 msgid "Addresses"
 msgstr ""
 
-#: js/editor/index.js:947
+#: js/editor/index.js:949
 msgid "One per line, up to 10."
 msgstr ""
 
-#: js/editor/index.js:958
+#: js/editor/index.js:960
 msgid "Applies from the next published version. On a hub, a site can have its own addresses on its Site page."
 msgstr ""
 
@@ -3831,7 +4036,7 @@ msgstr ""
 
 #: js/blocks/success/block.json
 msgctxt "block description"
-msgid "What visitors see after the form is sent. It replaces every block beside it in the same parent, and nothing outside that parent: put it next to the form, for example in the same column. To keep a heading or an image on screen after sending, wrap the form and this block in a Group of their own and leave the rest outside it."
+msgid "What visitors see after the form is sent. It replaces every block beside it in the same parent, and nothing outside that parent: put it next to the form, for example in the same column. To keep a heading or an image on screen after sending, wrap the form and this block in a Group of their own and leave the rest outside it. Type {{field:name}} in its text, with a field key of the form, to show the visitor's own answer."
 msgstr ""
 
 #: js/blocks/success/block.json

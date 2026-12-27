@@ -48,6 +48,15 @@ final class MediaUrls {
 	}
 
 	/**
+	 * Whether the file at an address is of a type that is copied to sites.
+	 *
+	 * @param string $url Image URL.
+	 */
+	public static function copied( string $url ): bool {
+		return in_array( strtolower( pathinfo( (string) parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION ) ), self::EXTENSIONS, true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- WordPress-free.
+	}
+
+	/**
 	 * Swap hub URLs for local ones, in plain and escaped ("\/") form.
 	 *
 	 * @param string                $content Block markup.

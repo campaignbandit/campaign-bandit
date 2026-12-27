@@ -408,6 +408,10 @@ final class DeploymentRepository {
 		if ( $reset_shows ) {
 			$data['shows_reset_at'] = $now;
 		}
+		$plain = 0 === $site_id && null !== $existing ? KeptVersion::replaced( $existing, $version ) : null;
+		if ( null !== $plain ) {
+			$data['plain_version_id'] = $plain;
+		}
 
 		if ( null === $existing ) {
 			$data   += array(
@@ -480,6 +484,7 @@ final class DeploymentRepository {
 			(string) $row['state'],
 			isset( $row['published_at'] ) ? (string) $row['published_at'] : null,
 			isset( $row['shows_reset_at'] ) ? (string) $row['shows_reset_at'] : null,
+			isset( $row['plain_version_id'] ) ? (int) $row['plain_version_id'] : null,
 		);
 	}
 }

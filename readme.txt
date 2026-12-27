@@ -4,7 +4,7 @@ Tags: popup, lead generation, forms, block editor, campaigns
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,7 +97,7 @@ In your own WordPress database, in the plugin's own table. Export them as CSV wh
 
 = Does it slow my site down? =
 
-The front-end script is about 13 KB gzipped, and it loads once you have published a campaign, connected the site to a hub, or opened a preview link. A site that has done none of those loads nothing at all. Inline campaigns go further: a page whose rules can never match renders no markup for it.
+The front-end script is about 15 KB gzipped, and it loads once you have published a campaign, connected the site to a hub, or opened a preview link. A site that has done none of those loads nothing at all. A campaign with blocks that show only for certain answers, or with an answer repeated on its thank-you screen, loads about 1.6 KB more. Inline campaigns go further: a page whose rules can never match renders no markup for it.
 
 It keeps loading after you pause a campaign, and that is deliberate. On a site with page caching, a page cached while nothing was live would otherwise have no way to learn that you have published something since, and would go on showing the old state until the cache expired.
 
@@ -190,6 +190,20 @@ PHP is in `src/`, autoloaded by namespace, and is not minified or obfuscated any
 The four photographs the starter patterns use, in `patterns/images/`, were generated for this plugin by its author with Claude, an AI tool. They contain no third-party material and are released under the same licence as the plugin, GPLv2 or later.
 
 == Changelog ==
+
+= 1.0.5 =
+* Choice field: an option can have a description, an image and "Chosen by default". An option with an image shows as a card, and a dropdown shows labels only and opens on its default. Options you already have are not changed.
+* A block can show only for certain answers, such as a field that appears when a visitor picks one option. A field that was not shown is not required and its value is not stored. This plugin shows and hides the blocks on its own; the control that sets which answers is in the paid add-on.
+* The thank-you screen can repeat what the visitor answered: write {{field:name}} in its text, with the field's key. The Success screen block lists the tokens your form has.
+* A Consent block that was not shown reads "Not shown" on the lead, in the CSV, in the new-lead email and in a personal data export.
+* A new lead stores the consent words the visitor saw: the site's own words when it has them, with its copy variables filled in. Before, the lead, its email, the CSV and the webhook held the campaign's original text, with a copy variable as typed. Leads already stored are not changed.
+* On sites connected to a hub, update this plugin on each site. Updating only the hub changes nothing for the leads its sites forward.
+* Two changes can stop a publish that passed before. A Consent block that shows no text is refused, also when that is because its copy variable has no value. And {{field:...}} is refused anywhere but in the text of the thank-you screen, or when the form has no such field. Versions already published keep running.
+* {{field:name}} is also refused when it names a Consent or a Hidden field, even in the text of the thank-you screen. A campaign that already has one can be published on 1.0.4. After this update its next publish is refused until the token is removed, and versions already published keep running.
+* An answer is no longer dropped when the option's label holds a copy variable.
+* A campaign with blocks for certain answers, or with {{field:name}}, loads a second small script, about 1.6 KB gzipped. On a page that was cached before this update, such a campaign stays off until that page's cache refreshes, or the page keeps showing the campaign's previous version. If the script cannot load, the campaign does not show.
+* A connected site now tells its hub that it can run the new Choice options, blocks for certain answers and {{field:name}}. Update this plugin on every connected site: a hub keeps a campaign that uses one of them from a site on an older version.
+* If you use the paid add-on, update it to 1.4.0 at the same time.
 
 = 1.0.4 =
 * A campaign can have only one form. A draft that holds a second Form block is refused at publish: "A campaign can have only one form. Keep one Form block and remove the others." Before, such a campaign published, and what visitors typed in the second form was lost. The editor never offered a second form; a draft could get one another way, such as from an assistant.

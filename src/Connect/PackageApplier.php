@@ -15,6 +15,7 @@ use CampaignBandit\Campaign\CampaignSettings;
 use CampaignBandit\Campaign\VisitLimit;
 use CampaignBandit\Publishing\Deployment;
 use CampaignBandit\Publishing\DeploymentRepository;
+use CampaignBandit\Publishing\KeptVersion;
 use CampaignBandit\Publishing\PublishingService;
 use CampaignBandit\Publishing\VersionRepository;
 
@@ -123,6 +124,15 @@ final class PackageApplier {
 		$keep = array();
 		foreach ( $campaigns as $campaign ) {
 			foreach ( MediaUrls::find( (string) $campaign['content'], $base ) as $url ) {
+				$keep[] = basename( $url );
+			}
+		}
+		// A version that cached pages keep still shows its images (decision 0079).
+		$versions = new VersionRepository();
+		foreach ( ( new DeploymentRepository() )->live( 0 ) as $deployment ) {
+			$live = $versions->find( $deployment->version_id );
+			$kept = null === $live ? null : KeptVersion::of( $deployment, $live, $versions );
+			foreach ( null === $kept ? array() : MediaUrls::find( $kept->content, $base ) as $url ) {
 				$keep[] = basename( $url );
 			}
 		}

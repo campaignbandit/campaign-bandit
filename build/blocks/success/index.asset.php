@@ -3,7 +3,9 @@
 		'react-jsx-runtime',
 		'wp-block-editor',
 		'wp-blocks',
+		'wp-components',
+		'wp-data',
 		'wp-i18n'
 	),
-	'version' => '01a083c060eebb76f5f5'
+	'version' => '7f596bf771ee3944d861'
 );

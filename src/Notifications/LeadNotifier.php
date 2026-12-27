@@ -223,6 +223,7 @@ final class LeadNotifier {
 			'consent'   => __( 'Consent', 'campaign-bandit' ),
 			'given'     => __( 'Yes', 'campaign-bandit' ),
 			'not_given' => __( 'No', 'campaign-bandit' ),
+			'not_shown' => __( 'Not shown', 'campaign-bandit' ),
 			'page'      => __( 'Page', 'campaign-bandit' ),
 			'submitted' => __( 'Submitted', 'campaign-bandit' ),
 			'first'     => __( 'First visit', 'campaign-bandit' ),

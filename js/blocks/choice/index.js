@@ -6,17 +6,54 @@ import { registerBlockType } from '@wordpress/blocks';
 import { useBlockProps } from '@wordpress/block-editor';
 import {
 	SelectControl,
-	TextareaControl,
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { FieldSettings } from '../field-edit';
 import metadata from './block.json';
+import { OptionList } from './option-list';
+import { chosenOptions, readOption } from './options';
+
+/**
+ * What an option says beside its box: its label, with its description below.
+ *
+ * @param {Object} props        Props.
+ * @param {Object} props.option Option, as readOption() gives it.
+ */
+function OptionBody( { option } ) {
+	const label = (
+		<span className="cbandit-option__text">{ option.label }</span>
+	);
+	if ( ! option.image && ! option.description ) {
+		return label;
+	}
+	return (
+		<span className="cbandit-option__body">
+			{ label }
+			{ option.description && (
+				<span className="cbandit-option__description">
+					{ option.description }
+				</span>
+			) }
+		</span>
+	);
+}
 
 function Edit( props ) {
 	const { attributes, setAttributes } = props;
 	const options = attributes.options || [];
+	const multiple = Boolean( attributes.multiple );
+	const chosen = chosenOptions( options, multiple );
+	// As on the page: an option without a label is not shown.
+	const shown = options
+		.map( ( option, i ) => ( {
+			...readOption( option ),
+			i,
+			checked: chosen.includes( i ),
+		} ) )
+		.filter( ( option ) => option.label );
+	const first = shown.find( ( option ) => option.checked );
 	const dropdown = ! attributes.multiple && attributes.display === 'dropdown';
 	const chips = attributes.display === 'chips';
 	const blockProps = useBlockProps( {
@@ -34,26 +71,21 @@ function Edit( props ) {
 	return (
 		<>
 			<FieldSettings { ...props } placeholder={ false }>
-				<TextareaControl
-					label={ __( 'Options (one per line)', 'campaign-bandit' ) }
-					value={ options.join( '\n' ) }
-					onChange={ ( value ) =>
-						setAttributes( {
-							options: value
-								.split( '\n' )
-								.map( ( o ) => o.trim() )
-								.filter( Boolean ),
-						} )
-					}
-					__nextHasNoMarginBottom
+				<OptionList
+					options={ options }
+					multiple={ multiple }
+					dropdown={ dropdown }
+					onChange={ ( next ) => setAttributes( { options: next } ) }
 				/>
 				<ToggleControl
 					label={ __(
 						'Visitors can choose several',
 						'campaign-bandit'
 					) }
-					checked={ Boolean( attributes.multiple ) }
-					onChange={ ( multiple ) => setAttributes( { multiple } ) }
+					checked={ multiple }
+					onChange={ ( several ) =>
+						setAttributes( { multiple: several } )
+					}
 					__nextHasNoMarginBottom
 				/>
 				<SelectControl
@@ -114,7 +146,8 @@ function Edit( props ) {
 						{ required }
 						<select disabled aria-label={ attributes.label }>
 							<option>
-								{ attributes.placeholder ||
+								{ first?.label ||
+									attributes.placeholder ||
 									__( 'Choose…', 'campaign-bandit' ) }
 							</option>
 						</select>
@@ -126,27 +159,53 @@ function Edit( props ) {
 						{ attributes.label }
 						{ required }
 					</legend>
-					<div className="cbandit-options">
-						{ options.map( ( option ) => (
+					<div
+						className={
+							'cbandit-options' +
+							( shown.some( ( option ) => option.image )
+								? ' cbandit-options--images'
+								: '' )
+						}
+					>
+						{ shown.map( ( option ) => (
 							<span
-								key={ option }
+								key={ option.i }
 								className={
 									'cbandit-option' +
-									( chips ? ' cbandit-chip' : '' )
+									( chips ? ' cbandit-chip' : '' ) +
+									( option.image || option.description
+										? ' cbandit-option--more'
+										: '' ) +
+									( option.image
+										? ' cbandit-option--card'
+										: '' )
 								}
 							>
+								{ option.image && (
+									<img
+										className="cbandit-option__image"
+										src={ option.image.url }
+										width={
+											option.image.width || undefined
+										}
+										height={
+											option.image.height || undefined
+										}
+										alt=""
+									/>
+								) }
 								<input
 									type={
 										attributes.multiple
 											? 'checkbox'
 											: 'radio'
 									}
-									aria-label={ option }
+									aria-label={ option.label }
+									checked={ option.checked }
+									readOnly
 									disabled
 								/>{ ' ' }
-								<span className="cbandit-option__text">
-									{ option }
-								</span>
+								<OptionBody option={ option } />
 							</span>
 						) ) }
 					</div>

@@ -7,6 +7,8 @@
 
 namespace CampaignBandit\Package;
 
+use CampaignBandit\Forms\AnswerCondition;
+
 /**
  * Post content markup plus the form elements Campaign Bandit's form blocks render.
  * Scripts, iframes and event-handler attributes are never allowed.
@@ -27,6 +29,7 @@ final class ContentPolicy {
 			'aria-describedby'   => true,
 			'aria-invalid'       => true,
 			'aria-label'         => true,
+			'aria-labelledby'    => true,
 			'aria-live'          => true,
 			'aria-required'      => true,
 			'data-cbandit-goal'  => true,
@@ -40,7 +43,7 @@ final class ContentPolicy {
 			'role'               => true,
 		);
 
-		return array_merge(
+		$allowed = array_merge(
 			wp_kses_allowed_html( 'post' ),
 			array(
 				'form'     => $common + array(
@@ -89,5 +92,15 @@ final class ContentPolicy {
 				'legend'   => $common,
 			)
 		);
+
+		// Any block can hold an answer condition: its rules, and `hidden` while they are not
+		// met (BR-87, decision 0075). Named on every tag, so a condition does not depend on
+		// what the WordPress version lets through. On a form element WordPress's own list
+		// is replaced above, and an attribute nobody named is dropped there.
+		$condition = array(
+			AnswerCondition::ELEMENT => true,
+			'hidden'                 => true,
+		);
+		return array_map( static fn ( $attributes ): array => (array) $attributes + $condition, $allowed );
 	}
 }

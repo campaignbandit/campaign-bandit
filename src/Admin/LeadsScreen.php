@@ -410,8 +410,11 @@ final class LeadsScreen {
 			<?php foreach ( $consents as $purpose => $consent ) : ?>
 				<li>
 					<span class="cbandit-consents__name"><?php echo esc_html( $names[ $purpose ] ?? $purpose ); ?></span>
-					<?php if ( $consent['given'] ) : ?>
+					<?php $reading = Consents::reading( $consent['given'], $consent['text'] ); ?>
+					<?php if ( Consents::GIVEN === $reading ) : ?>
 						<span class="cbandit-status cbandit-status--good"><?php esc_html_e( 'Given', 'campaign-bandit' ); ?></span>
+					<?php elseif ( Consents::NOT_SHOWN === $reading ) : ?>
+						<span class="cbandit-status cbandit-status--neutral"><?php esc_html_e( 'Not shown', 'campaign-bandit' ); ?></span>
 					<?php else : ?>
 						<span class="cbandit-status cbandit-status--neutral"><?php esc_html_e( 'Not given', 'campaign-bandit' ); ?></span>
 					<?php endif; ?>

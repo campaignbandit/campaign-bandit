@@ -12,7 +12,10 @@ namespace CampaignBandit\Package;
 
 use CampaignBandit\Campaign\CampaignSettings;
 use CampaignBandit\Campaign\CampaignStyles;
+use CampaignBandit\Campaign\CopyVariables;
 use CampaignBandit\Campaign\VisitLimit;
+use CampaignBandit\Forms\AnswerCondition;
+use CampaignBandit\Forms\FieldToken;
 use CampaignBandit\Publishing\Deployment;
 use CampaignBandit\Publishing\Version;
 use DateTimeImmutable;
@@ -25,6 +28,27 @@ use Exception;
 final class ManifestBuilder {
 
 	public const FORMAT_VERSION = 1;
+
+	/**
+	 * On a deployment: its campaign needs the second script, `build/answers.js`, because
+	 * it holds an answer condition (BR-87, decision 0075) or a field token (BR-89, decision
+	 * 0077). Left out otherwise.
+	 */
+	public const NEEDS_ANSWERS = 'answers';
+
+	/**
+	 * In the manifest a visitor's browser fetches: the deployments that need the second
+	 * script, listed apart. A runtime from before release 2 reads `deployments`
+	 * only, so it never opens a campaign it would show wrongly.
+	 */
+	public const APART = 'answerDeployments';
+
+	/**
+	 * On an entry in `deployments` that is there only for a runtime from before release 2,
+	 * on a page cached with it: the version such a page keeps, or an entry that is never
+	 * eligible (decision 0079). The runtime of today leaves these out.
+	 */
+	public const KEPT = 'kept';
 
 	/**
 	 * Create the builder.
@@ -72,6 +96,52 @@ final class ManifestBuilder {
 	}
 
 	/**
+	 * A manifest as a visitor's browser gets it: the deployments that need the second
+	 * script are moved to a list of their own, which is left out when it is empty. The
+	 * runtime reads both lists; Explain, a preview and the staging editor's preview take
+	 * the manifest as `build()` gives it, one list, with the mark on each deployment.
+	 *
+	 * A runtime from before release 2 stops when `deployments` is empty, before it attaches
+	 * to a form that a cached page still shows. So the versions such pages keep are listed
+	 * there, marked `kept`. With none to list, one entry that is never eligible stands in:
+	 * that runtime then hides the old campaign instead of leaving a form that cannot send
+	 * (decision 0079).
+	 *
+	 * @param array<string, mixed>             $manifest Manifest from build().
+	 * @param array<int, array<string, mixed>> $kept     Entries from build() for the versions cached pages keep.
+	 * @return array<string, mixed>
+	 */
+	public static function for_visitors( array $manifest, array $kept = array() ): array {
+		$apart = array();
+		$rest  = array();
+		foreach ( is_array( $manifest['deployments'] ?? null ) ? $manifest['deployments'] : array() as $deployment ) {
+			if ( true === ( $deployment[ self::NEEDS_ANSWERS ] ?? false ) ) {
+				$apart[] = $deployment;
+			} else {
+				$rest[] = $deployment;
+			}
+		}
+		foreach ( $kept as $entry ) {
+			$rest[] = array( self::KEPT => true ) + $entry;
+		}
+		if ( array() === $rest && array() !== $apart ) {
+			$stand_in = array(
+				self::KEPT  => true,
+				'state'     => Deployment::PAUSED,
+				// So that it costs no request for the visitor's country.
+				'condition' => null,
+			) + $apart[0];
+			unset( $stand_in[ self::NEEDS_ANSWERS ] );
+			$rest[] = $stand_in;
+		}
+		$manifest['deployments'] = $rest;
+		if ( array() !== $apart ) {
+			$manifest[ self::APART ] = $apart;
+		}
+		return $manifest;
+	}
+
+	/**
 	 * Path of a version's content file, relative to the package folder.
 	 *
 	 * @param Version $version Version.
@@ -92,7 +162,7 @@ final class ManifestBuilder {
 		$s     = $version->settings->to_array();
 		$rules = $s['rules'];
 
-		return array(
+		return ( self::needs_answers( $version->content, $s ) ? array( self::NEEDS_ANSWERS => true ) : array() ) + array(
 			'campaign'                => $version->campaign_uid,
 			'name'                    => $name,
 			'version'                 => $version->number,
@@ -148,6 +218,23 @@ final class ManifestBuilder {
 			'showsResetAt'            => self::utc_ms( $deployment->shows_reset_at ),
 			'content'                 => self::content_path( $version ),
 		);
+	}
+
+	/**
+	 * Whether a version needs the second script on this site. For a token it reads what
+	 * this site shows: the content and the site's own words, with this site's copy-variable
+	 * values in place. The checks before a publish read the campaign's own values instead,
+	 * so on a connected site this can find a token that no check has seen (decision 0077).
+	 *
+	 * @param string               $content  Block markup, as the version stores it.
+	 * @param array<string, mixed> $settings The version's settings on this site.
+	 */
+	public static function needs_answers( string $content, array $settings ): bool {
+		if ( AnswerCondition::in( $content ) ) {
+			return true;
+		}
+		$words = array_filter( (array) ( $settings['text'] ?? array() ), 'is_string' );
+		return FieldToken::in( CopyVariables::render( implode( "\n", array( $content, ...array_values( $words ) ) ), CopyVariables::resolve( (array) ( $settings['variables'] ?? array() ) ) ) );
 	}
 
 	/**

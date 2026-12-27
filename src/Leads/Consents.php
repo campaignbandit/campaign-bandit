@@ -20,6 +20,26 @@ use CampaignBandit\Forms\FormSchema;
  */
 final class Consents {
 
+	/** How a stored consent reads (BR-87). */
+	public const GIVEN     = 'given';
+	public const NOT_GIVEN = 'not_given';
+	public const NOT_SHOWN = 'not_shown';
+
+	/**
+	 * How a stored consent reads, from its answer and its text together. Empty text alone
+	 * says nothing: a visitor may have agreed to a Consent block that had none.
+	 *
+	 * @param bool   $given Whether it was given.
+	 * @param string $text  The text stored with it.
+	 * @return self::GIVEN|self::NOT_GIVEN|self::NOT_SHOWN
+	 */
+	public static function reading( bool $given, string $text ): string {
+		if ( $given ) {
+			return self::GIVEN;
+		}
+		return '' === trim( $text ) ? self::NOT_SHOWN : self::NOT_GIVEN;
+	}
+
 	/**
 	 * A clean consent map from untrusted input (a connected site, a stored row).
 	 *

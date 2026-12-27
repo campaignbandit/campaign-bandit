@@ -14,8 +14,13 @@ use CampaignBandit\Campaign\VisitLimit;
 use CampaignBandit\Campaign\LanguageCopy;
 use CampaignBandit\Connect\Connection;
 use CampaignBandit\Connect\PackageApplier;
+use CampaignBandit\Forms\AnswerCondition;
+use CampaignBandit\Forms\AnswerMarkup;
+use CampaignBandit\Forms\ChoiceCss;
+use CampaignBandit\Forms\FormBlocks;
 use CampaignBandit\Plugin;
 use CampaignBandit\Publishing\DeploymentRepository;
+use CampaignBandit\Publishing\KeptVersion;
 use CampaignBandit\Publishing\PublishingService;
 use CampaignBandit\Publishing\Version;
 use CampaignBandit\Publishing\VersionRepository;
@@ -196,6 +201,38 @@ final class PackageWriter {
 	}
 
 	/**
+	 * The manifest a visitor's browser fetches: the file, and the REST answer where
+	 * uploads can't be written. A deployment that holds an answer condition is listed
+	 * apart in it, so a runtime from before conditions never sees one (decision 0075).
+	 * Everything else that reads a manifest takes `manifest()`, which is one list.
+	 *
+	 * @param array<int, array{deployment: \CampaignBandit\Publishing\Deployment, version: Version, name: string}>|null $entries Entries, or null to load them.
+	 * @return array<string, mixed>
+	 */
+	public function visitor_manifest( ?array $entries = null ): array {
+		$entries ??= $this->public_entries();
+		return ManifestBuilder::for_visitors( $this->manifest( $entries ), $this->manifest( $this->kept_entries( $entries ) )['deployments'] );
+	}
+
+	/**
+	 * The versions that pages cached before this release keep, for the campaigns whose
+	 * live version their runtime cannot run (decision 0079).
+	 *
+	 * @param array<int, array{deployment: \CampaignBandit\Publishing\Deployment, version: Version, name: string}> $entries Live entries.
+	 * @return array<int, array{deployment: \CampaignBandit\Publishing\Deployment, version: Version, name: string}>
+	 */
+	public function kept_entries( array $entries ): array {
+		$out = array();
+		foreach ( $entries as $entry ) {
+			$kept = KeptVersion::of( $entry['deployment'], $entry['version'], $this->versions );
+			if ( null !== $kept ) {
+				$out[] = array( 'version' => $kept ) + $entry;
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Content file for one version: its blocks rendered on this site.
 	 *
 	 * @param Version $version Version.
@@ -222,15 +259,18 @@ final class PackageWriter {
 	}
 
 	/**
-	 * The block-support CSS this content needs, then the campaign's own (decision 0047).
+	 * The block-support CSS this content needs, then the look of its Choice options when
+	 * they hold an image or a description, then the campaign's own (decisions 0047, 0071).
 	 *
-	 * In that order, so a campaign's CSS can answer what the block supports generated.
+	 * In that order, so a campaign's CSS can answer what comes before it.
 	 *
 	 * @param Version $version Version.
 	 * @param string  $markup  Rendered content.
 	 */
 	private static function all_css( Version $version, string $markup ): string {
-		return self::supports_css( $markup ) . CampaignCss::scoped( $version->settings->get( 'css' ), $version->campaign_uid );
+		return self::supports_css( $markup )
+			. ChoiceCss::for_markup( $markup, CampaignCss::scope( $version->campaign_uid ) )
+			. CampaignCss::scoped( $version->settings->get( 'css' ), $version->campaign_uid );
 	}
 
 	/**
@@ -244,11 +284,30 @@ final class PackageWriter {
 	 * itself, where there is no enqueue to join and no page to enqueue onto. Changing
 	 * that shape would also change a package format that connected sites already read.
 	 *
-	 * @param Version $version Version.
+	 * A block that holds an answer condition carries its rules, and is written as hidden
+	 * when they are not met as the campaign starts (BR-87, `AnswerMarkup`). That is for a
+	 * visitor and for a preview. Compare with draft asks for every block, as the editor
+	 * shows them, so a changed block is never missing from the comparison (S12).
+	 *
+	 * @param Version $version     Version.
+	 * @param bool    $every_block Whether to show every block, whatever its answer condition.
 	 */
-	public static function content_markup( Version $version ): string {
+	public static function content_markup( Version $version, bool $every_block = false ): string {
 		$values = CopyVariables::resolve( (array) $version->settings->get( 'variables' ) );
-		return self::filtered( do_blocks( self::with_site_deadline( self::with_site_text( $version ), $version ) ), $values );
+		$blocks = self::with_site_deadline( self::with_site_text( $version ), $version );
+		$words  = LanguageCopy::normalise( $version->settings->get( 'text' ) );
+		$render = static fn ( string $markup ): string => FormBlocks::with_words( $words, static fn (): string => do_blocks( $markup ) );
+		if ( $every_block || ! AnswerCondition::in( $blocks ) ) {
+			return self::filtered( $render( $blocks ), $values );
+		}
+		$marked = serialize_blocks( AnswerMarkup::marked( parse_blocks( $blocks ) ) );
+		// Only around this render: the page's own blocks are not a campaign's.
+		add_filter( 'render_block', array( AnswerMarkup::class, 'render' ), 10, 2 );
+		try {
+			return self::filtered( $render( $marked ), $values );
+		} finally {
+			remove_filter( 'render_block', array( AnswerMarkup::class, 'render' ), 10 );
+		}
 	}
 
 	/**
@@ -397,7 +456,7 @@ final class PackageWriter {
 		}
 
 		$keep = array();
-		foreach ( $entries as $entry ) {
+		foreach ( array( ...$entries, ...$this->kept_entries( $entries ) ) as $entry ) {
 			$relative = ManifestBuilder::content_path( $entry['version'] );
 			$keep[]   = basename( $relative );
 			$file     = $dir . '/' . $relative;
@@ -407,7 +466,7 @@ final class PackageWriter {
 			}
 		}
 
-		self::write_json( $dir . '/manifest.json', $this->manifest( $entries ) );
+		self::write_json( $dir . '/manifest.json', $this->visitor_manifest( $entries ) );
 		self::remove_unused( $dir . '/c', $keep );
 		update_option( self::OPTION_DELIVERY, self::DELIVERY_FILES );
 	}

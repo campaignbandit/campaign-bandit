@@ -11,6 +11,8 @@
 
 namespace CampaignBandit\Campaign;
 
+use CampaignBandit\Forms\ChoiceOptions;
+use CampaignBandit\Forms\ConsentText;
 use CampaignBandit\Forms\FormSchema;
 
 /**
@@ -24,13 +26,15 @@ final class PrePublishChecks {
 	/**
 	 * Run every check.
 	 *
-	 * @param array<int, array<string, mixed>> $blocks   Parsed blocks.
-	 * @param CampaignSettings                 $settings Settings.
-	 * @param callable|null                    $measure  fn( int $id, string $url ): ?array{name: string, bytes: int}, or null to skip image weight.
-	 * @param array<string, string>            $palette  Theme colours by slug, for contrast.
+	 * @param array<int, array<string, mixed>>      $blocks   Parsed blocks.
+	 * @param CampaignSettings                      $settings Settings.
+	 * @param callable|null                         $measure  fn( int $id, string $url ): ?array{name: string, bytes: int}, or null to skip image weight.
+	 * @param array<string, string>                 $palette  Theme colours by slug, for contrast.
+	 * @param callable|null                         $pixels   fn( string $url ): ?array{width: int, height: int}, the size of the file at that very address, or null when it is no image of this install; null to skip the check.
+	 * @param array<int, array<string, mixed>>|null $words Settings to judge a Consent's text with, one for each site that will run it; null for these settings alone (decision 0074).
 	 * @return array<int, array{id: string, severity: string, message: string, args?: array<int, string|int|float>}>
 	 */
-	public static function run( array $blocks, CampaignSettings $settings, ?callable $measure = null, array $palette = array() ): array {
+	public static function run( array $blocks, CampaignSettings $settings, ?callable $measure = null, array $palette = array(), ?callable $pixels = null, ?array $words = null ): array {
 		$results = array();
 		$flat    = self::flatten( $blocks );
 
@@ -64,8 +68,33 @@ final class PrePublishChecks {
 		if ( count( $forms ) > 1 ) {
 			$results[] = self::result( 'form_multiple', self::ERROR, 'A campaign can have only one form. Keep one Form block and remove the others.' );
 		}
-		foreach ( $form->problems() as $problem ) {
+		$problems = $form->problems();
+		foreach ( $problems as $problem ) {
 			$results[] = self::result( $problem['id'], self::ERROR, $problem['message'] );
+		}
+		// A Consent whose words or values come out empty is the same error.
+		foreach ( in_array( 'form_consent_no_text', array_column( $problems, 'id' ), true ) ? array() : ( $words ?? array( $settings->to_array() ) ) as $site ) {
+			if ( ConsentText::is_empty( $form, $site ) ) {
+				$results[] = self::result( 'form_consent_no_text', self::ERROR, FormSchema::NO_CONSENT_TEXT );
+				break;
+			}
+		}
+
+		foreach ( ChoiceChecks::problems( $flat, $pixels ) as $i => $problem ) {
+			$results[] = self::result( $problem['id'] . '-' . $i, $problem['severity'], $problem['message'], $problem['args'] );
+		}
+
+		// Answer conditions (BR-87), which this build runs. A build that does not is kept
+		// from such a version by the connector check (decision 0070).
+		foreach ( Features::runs( Features::CONDITIONS ) ? AnswerChecks::problems( $form ) : array() as $i => $problem ) {
+			$results[] = self::result( $problem['id'] . '-' . $i, $problem['severity'], $problem['message'], $problem['args'] );
+		}
+
+		// Field tokens (BR-89), read with the campaign's own copy-variable values in place,
+		// so none reaches a heading or an address through one. A site's own words and
+		// values are not read here (decision 0077).
+		foreach ( Features::runs( Features::TOKENS ) ? FieldTokenChecks::problems( $form, CopyVariables::resolve( (array) $settings->get( 'variables' ) ) ) : array() as $i => $problem ) {
+			$results[] = self::result( $problem['id'] . '-' . $i, $problem['severity'], $problem['message'], $problem['args'] );
 		}
 
 		$missing_alt = 0;
@@ -155,6 +184,9 @@ final class PrePublishChecks {
 				if ( is_string( $value ) ) {
 					$text .= ' ' . $value;
 				}
+			}
+			foreach ( ChoiceOptions::BLOCK === ( $block['blockName'] ?? '' ) ? ChoiceOptions::shown( (array) ( $block['attrs'] ?? array() ) ) : array() as $option ) {
+				$text .= ' ' . $option['label'] . ' ' . $option['description'];
 			}
 		}
 		return $text;

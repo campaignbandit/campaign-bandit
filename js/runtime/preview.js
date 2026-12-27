@@ -6,7 +6,7 @@
  * site until it expires or they choose Exit.
  */
 
-import { show } from './render.js';
+import { present } from './present.js';
 import { attachForms } from './forms.js';
 
 export const PARAM = 'cbandit_preview';
@@ -88,13 +88,16 @@ export async function runPreview( config, win, token, session ) {
 		}
 		host.hidden = false;
 	}
-	show(
+	// A popup whose second script can't load does not open, as on a live page. The bar
+	// below still says this is a preview, and offers Exit.
+	await present(
 		deployment,
 		html,
 		{ onClose: () => {}, onGoal: () => {} },
 		host,
-		doc
-	);
+		doc,
+		config
+	).catch( () => {} );
 
 	attachForms( {
 		doc,

@@ -9,12 +9,41 @@
 
 namespace CampaignBandit\Forms;
 
+use CampaignBandit\Campaign\LanguageCopy;
+
 /**
  * Registers and renders Form, Text, Email, Phone, Choice and Consent.
  */
 final class FormBlocks {
 
 	public const BLOCKS = array( 'form', 'text', 'long-text', 'email', 'phone', 'date', 'choice', 'consent', 'hidden', 'success' );
+
+	/**
+	 * The site's own words while a version renders: text key => words (BR-21).
+	 *
+	 * @var array<string, string>
+	 */
+	private static array $words = array();
+
+	/**
+	 * Render with a site's own words at hand for the options of Choice fields.
+	 *
+	 * An option's label is also its value, so its words are looked up as it renders and
+	 * are never written into the block: the value sent stays the version's label (BR-88,
+	 * decision 0071).
+	 *
+	 * @param array<string, string> $words  Clean replacements, as LanguageCopy::normalise() gives them.
+	 * @param callable              $render fn(): string, which renders the blocks.
+	 */
+	public static function with_words( array $words, callable $render ): string {
+		$before      = self::$words;
+		self::$words = $words;
+		try {
+			return (string) $render();
+		} finally {
+			self::$words = $before;
+		}
+	}
 
 	/**
 	 * Hook into WordPress.
@@ -179,7 +208,9 @@ final class FormBlocks {
 	}
 
 	/**
-	 * Choice: radio buttons (single) or checkboxes (multiple), in a fieldset.
+	 * Choice: radio buttons (single) or checkboxes (multiple), in a fieldset. An option
+	 * may have a description below its label. One with an image is a card: the image on
+	 * top, then the box and the label (BR-88, decision 0071).
 	 *
 	 * @param array<string, mixed> $attributes Block attributes.
 	 */
@@ -187,41 +218,92 @@ final class FormBlocks {
 		$key      = self::key( $attributes );
 		$id       = wp_unique_id( 'cbandit-f-' );
 		$required = true === ( $attributes['required'] ?? false );
-		$multiple = true === ( $attributes['multiple'] ?? false );
-		if ( ! $multiple && 'dropdown' === ( $attributes['display'] ?? 'options' ) ) {
+		$multiple = ChoiceOptions::several( $attributes );
+		if ( ChoiceOptions::is_dropdown( $attributes ) ) {
 			return self::dropdown( $attributes, $key, $id, $required );
 		}
 		$chips   = 'chips' === ( $attributes['display'] ?? '' );
+		$chosen  = ChoiceOptions::chosen( $attributes );
+		$images  = false;
 		$options = '';
-		foreach ( (array) ( $attributes['options'] ?? array() ) as $i => $option ) {
-			if ( ! is_string( $option ) || '' === $option ) {
-				continue;
-			}
-			$options .= sprintf(
-				'<label class="cbandit-option' . ( $chips ? ' cbandit-chip' : '' ) . '"><input type="%1$s" name="%2$s" value="%3$s" data-field-key="%2$s" id="%4$s"%5$s> <span class="cbandit-option__text">%6$s</span></label>',
+		foreach ( ChoiceOptions::shown( $attributes ) as $i => $option ) {
+			$option_id = $id . '-' . $i;
+			$images    = $images || null !== $option['image'];
+			$more      = null !== $option['image'] || '' !== $option['description'];
+			$options  .= sprintf(
+				'<label class="cbandit-option' . ( $chips ? ' cbandit-chip' : '' ) . ( $more ? ' ' . ChoiceCss::OPTION : '' ) . ( null !== $option['image'] ? ' ' . ChoiceCss::CARD : '' ) . '">%7$s<input type="%1$s" name="%2$s" value="%3$s" data-field-key="%2$s" id="%4$s"%5$s> %6$s</label>',
 				$multiple ? 'checkbox' : 'radio',
 				esc_attr( $key ),
-				esc_attr( $option ),
-				esc_attr( $id . '-' . $i ),
-				$required && ! $multiple ? ' required' : '',
-				esc_html( $option )
+				self::option_value( $option['label'] ),
+				esc_attr( $option_id ),
+				( $required && ! $multiple ? ' required' : '' )
+					. ( in_array( $i, $chosen, true ) ? ' checked' : '' )
+					// The label holds the description too, so each is pointed at on its own.
+					. ( '' !== $option['description'] ? sprintf( ' aria-labelledby="%1$s-text" aria-describedby="%1$s-more"', esc_attr( $option_id ) ) : '' ),
+				self::option_body( $option, $option_id ),
+				self::option_image( $option['image'] )
 			);
-		}
+		}//end foreach
 		return sprintf(
-			'<fieldset class="cbandit-field cbandit-field--choice%6$s" data-field-key="%1$s" data-field-type="choice"%2$s aria-describedby="%3$s-error"><legend%7$s>%4$s</legend><div class="cbandit-options">%5$s</div><p class="cbandit-error" id="%3$s-error" hidden></p></fieldset>',
+			'<fieldset class="cbandit-field cbandit-field--choice%6$s" data-field-key="%1$s" data-field-type="choice"%2$s aria-describedby="%3$s-error"><legend%7$s>%4$s</legend><div class="cbandit-options%8$s">%5$s</div><p class="cbandit-error" id="%3$s-error" hidden></p></fieldset>',
 			esc_attr( $key ),
 			$required ? ' data-required="1"' : '',
 			esc_attr( $id ),
 			self::label_text( $attributes, $required ),
 			$options,
 			$chips ? ' cbandit-field--chips' : '',
-			self::label_class( $attributes )
+			self::label_class( $attributes ),
+			$images ? ' cbandit-options--images' : ''
 		);
+	}
+
+	/**
+	 * What an option says beside its box: its label, with its description below.
+	 *
+	 * @param array<string, mixed> $option Option, as ChoiceOptions::read() gives it.
+	 * @param string               $id     The option's element ID.
+	 * @phpstan-param array{label: string, description: string, image: array{url: string, id: int, width: int, height: int}|null, default: bool} $option
+	 */
+	private static function option_body( array $option, string $id ): string {
+		$label = esc_html( LanguageCopy::word( $option['label'], self::$words ) );
+		if ( null === $option['image'] && '' === $option['description'] ) {
+			return '<span class="cbandit-option__text">' . $label . '</span>';
+		}
+		$html = '<span class="cbandit-option__text" id="' . esc_attr( $id ) . '-text">' . $label . '</span>';
+		if ( '' !== $option['description'] ) {
+			$html .= sprintf( '<span class="cbandit-option__description" id="%1$s-more">%2$s</span>', esc_attr( $id ), esc_html( LanguageCopy::word( $option['description'], self::$words ) ) );
+		}
+		return '<span class="cbandit-option__body">' . $html . '</span>';
+	}
+
+	/**
+	 * An option's image, on top of its card. It has empty alternative text, because the
+	 * label names the option, and its size, so it keeps its space before it loads.
+	 *
+	 * @param array{url: string, id: int, width: int, height: int}|null $image Image, or null for none.
+	 */
+	private static function option_image( ?array $image ): string {
+		return null === $image ? '' : sprintf(
+			'<img class="cbandit-option__image" src="%1$s" alt=""%2$s loading="lazy">',
+			esc_url( $image['url'] ),
+			$image['width'] > 0 && $image['height'] > 0 ? sprintf( ' width="%1$d" height="%2$d"', $image['width'], $image['height'] ) : ''
+		);
+	}
+
+	/**
+	 * An option's value for an attribute: the version's label, whatever the visitor
+	 * reads. A copy variable in it is kept as typed, so the server knows the answer.
+	 *
+	 * @param string $label Label.
+	 */
+	private static function option_value( string $label ): string {
+		return str_replace( '{{', '&#123;&#123;', esc_attr( $label ) );
 	}
 
 	/**
 	 * Single choice shown as a dropdown, with an empty first entry so nothing is
 	 * chosen until the visitor picks (a required dropdown then can't pass by default).
+	 * An option chosen by default is selected from the start (BR-88). Labels only.
 	 *
 	 * @param array<string, mixed> $attributes Block attributes.
 	 * @param string               $key        Field key.
@@ -231,10 +313,9 @@ final class FormBlocks {
 	private static function dropdown( array $attributes, string $key, string $id, bool $required ): string {
 		$placeholder = (string) ( $attributes['placeholder'] ?? '' );
 		$options     = sprintf( '<option value="">%s</option>', esc_html( '' !== $placeholder ? $placeholder : __( 'Choose…', 'campaign-bandit' ) ) );
-		foreach ( (array) ( $attributes['options'] ?? array() ) as $option ) {
-			if ( is_string( $option ) && '' !== $option ) {
-				$options .= sprintf( '<option value="%1$s">%2$s</option>', esc_attr( $option ), esc_html( $option ) );
-			}
+		$chosen      = ChoiceOptions::chosen( $attributes );
+		foreach ( ChoiceOptions::shown( $attributes ) as $i => $option ) {
+			$options .= sprintf( '<option value="%1$s"%2$s>%3$s</option>', self::option_value( $option['label'] ), in_array( $i, $chosen, true ) ? ' selected' : '', esc_html( LanguageCopy::word( $option['label'], self::$words ) ) );
 		}
 		return sprintf(
 			'<div class="cbandit-field cbandit-field--dropdown"><label for="%1$s"%6$s>%2$s</label><select id="%1$s" name="%3$s" data-field-key="%3$s" data-field-type="choice"%4$s aria-describedby="%1$s-error">%5$s</select><p class="cbandit-error" id="%1$s-error" hidden></p></div>',

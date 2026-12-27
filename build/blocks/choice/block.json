@@ -27,7 +27,10 @@
     "options": {
       "type": "array",
       "items": {
-        "type": "string"
+        "type": [
+          "string",
+          "object"
+        ]
       },
       "default": [
         "Option 1",

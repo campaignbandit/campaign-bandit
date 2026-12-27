@@ -89,13 +89,14 @@ final class LeadCsv {
 	/**
 	 * One lead as a row matching header().
 	 *
-	 * @param array<string, mixed> $lead          Lead row.
-	 * @param string[]             $field_keys    Form field keys.
-	 * @param DateTimeZone         $site_timezone Site timezone, for the received time.
-	 * @param string               $campaign_name Campaign name ('' if deleted).
+	 * @param array<string, mixed>       $lead          Lead row.
+	 * @param string[]                   $field_keys    Form field keys.
+	 * @param DateTimeZone               $site_timezone Site timezone, for the received time.
+	 * @param string                     $campaign_name Campaign name ('' if deleted).
+	 * @param array<string, string>|null $purposes Purpose of each Consent field by key, from the lead's own version; null when that version is gone.
 	 * @return string[]
 	 */
-	public static function row( array $lead, array $field_keys, DateTimeZone $site_timezone, string $campaign_name ): array {
+	public static function row( array $lead, array $field_keys, DateTimeZone $site_timezone, string $campaign_name, ?array $purposes = null ): array {
 		$fields = self::decode( $lead['fields'] ?? null );
 		$utm    = self::decode( $lead['utm'] ?? null );
 
@@ -109,7 +110,7 @@ final class LeadCsv {
 			(string) ( $lead['email'] ?? '' ),
 		);
 		foreach ( $field_keys as $key ) {
-			$row[] = self::value( $fields[ $key ] ?? '' );
+			$row[] = self::field( $lead, $key, $fields[ $key ] ?? '', $purposes );
 		}
 		$row[] = (string) ( $lead['consent_text'] ?? '' );
 		$row[] = (string) ( $lead['page_url'] ?? '' );
@@ -141,6 +142,31 @@ final class LeadCsv {
 	 */
 	public static function cell( string $value ): string {
 		return '' !== $value && str_contains( "=+-@\t\r", $value[0] ) ? "'" . $value : $value;
+	}
+
+	/**
+	 * One of a lead's field values as text. A Consent that was not shown reads "Not shown"
+	 * and not "no" (BR-87). Consent is the only true/false field. A lead stored before
+	 * purposes existed has no consent map and reads as it always did.
+	 *
+	 * @param array<string, mixed>       $lead     Lead row.
+	 * @param string                     $key      Field key.
+	 * @param mixed                      $value    Stored value.
+	 * @param array<string, string>|null $purposes Purpose of each Consent field by key, from the lead's own version; null when that version is gone.
+	 */
+	public static function field( array $lead, string $key, $value, ?array $purposes ): string {
+		$consents = false === $value ? Consents::clean( self::decode( $lead['consent'] ?? null ) ) : array();
+		if ( array() === $consents ) {
+			return self::value( $value );
+		}
+		if ( null === $purposes ) {
+			// The map is keyed by purpose, and only the version pairs a key with one.
+			$not_shown = '' === implode( '', array_column( $consents, 'text' ) );
+		} else {
+			$consent   = $consents[ $purposes[ $key ] ?? '' ] ?? null;
+			$not_shown = null !== $consent && Consents::NOT_SHOWN === Consents::reading( $consent['given'], $consent['text'] );
+		}
+		return $not_shown ? 'Not shown' : self::value( $value );
 	}
 
 	/**

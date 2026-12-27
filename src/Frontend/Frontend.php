@@ -12,6 +12,7 @@ namespace CampaignBandit\Frontend;
 use CampaignBandit\Campaign\PageDecision;
 use CampaignBandit\Package\PackageWriter;
 use CampaignBandit\Connect\Connection;
+use CampaignBandit\Forms\AnswerCondition;
 use CampaignBandit\Settings\AnalyticsSettings;
 use CampaignBandit\Settings\ConsentSettings;
 use CampaignBandit\Privacy\ConsentTools;
@@ -33,6 +34,12 @@ final class Frontend {
 	 */
 	public const STYLE_HANDLE = 'campaign-bandit-campaign';
 	public const SHORTCODE    = 'campaign_bandit';
+
+	/**
+	 * Style handle of the one rule every page with the runtime has: a block whose answer
+	 * condition is not met stays out of the layout (BR-87, decision 0075).
+	 */
+	public const HIDDEN_HANDLE = 'campaign-bandit-hidden';
 
 	/**
 	 * Hook into WordPress.
@@ -98,6 +105,12 @@ final class Frontend {
 			'window.campaignBanditConfig=' . wp_json_encode( self::config() ) . ';window.campaignBanditPage=' . wp_json_encode( self::page_facts() ) . ';window.campaignBanditVisitor=' . wp_json_encode( self::visitor_facts() ) . ';',
 			'before'
 		);
+		// In the head, before any campaign is painted. `hidden` alone loses to any
+		// `display` rule, the runtime's own stylesheet arrives with the script, and on a
+		// classic theme an inline campaign's CSS is printed after its markup.
+		wp_register_style( self::HIDDEN_HANDLE, false, array(), CAMPAIGNBANDIT_VERSION );
+		wp_enqueue_style( self::HIDDEN_HANDLE );
+		wp_add_inline_style( self::HIDDEN_HANDLE, '[' . AnswerCondition::ELEMENT . '][hidden]{display:none!important}' );
 		// Styles of the core blocks campaigns use (cover, columns, buttons…), which this
 		// page may not load on its own.
 		foreach ( (array) get_option( PackageWriter::OPTION_BLOCKS, array() ) as $name ) {
@@ -192,13 +205,20 @@ final class Frontend {
 	/**
 	 * Runtime configuration. The same for every visitor, so cached pages stay correct.
 	 *
-	 * @return array{base: string, rest: string, delivery: string, messages: array<string, string>}
+	 * @return array{base: string, rest: string, delivery: string, answers: string, lang: string, messages: array<string, string>}
 	 */
 	public static function config(): array {
-		$config = array(
+		$answers = CAMPAIGNBANDIT_DIR . '/build/answers.js';
+		$config  = array(
 			'base'      => PackageWriter::base_url(),
 			'rest'      => trailingslashit( rest_url( RestController::NAMESPACE ) ),
 			'delivery'  => (string) get_option( PackageWriter::OPTION_DELIVERY, PackageWriter::DELIVERY_FILES ),
+			// The second script, which the runtime loads only with a campaign that holds an
+			// answer condition or a field token (decisions 0075 and 0077). Its address is built like the runtime's own,
+			// so an update moves both.
+			'answers'   => file_exists( $answers ) ? add_query_arg( 'ver', (string) filemtime( $answers ), plugins_url( 'build/answers.js', CAMPAIGNBANDIT_FILE ) ) : '',
+			// The page's language, for a date that a field token prints (BR-89).
+			'lang'      => (string) get_bloginfo( 'language' ),
 			// Cookie consent (BR-48): the setting and the consent tool this site has.
 			'consent'   => array(
 				'mode' => ConsentSettings::mode(),

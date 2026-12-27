@@ -35,6 +35,8 @@ import { Stage } from './stage';
 import { AppearancePanel, PatternDefaults } from './appearance';
 import { ConditionBuilder } from './conditions';
 import './button-actions';
+import { readRules, ruleAttributes } from './answer-condition';
+import { conditionPlace, formFields } from './form-fields';
 import {
 	CopyField,
 	Field,
@@ -1044,6 +1046,10 @@ window.campaignBandit.editor = {
 	useOptional,
 	planBadge,
 	ConditionBuilder,
+	formFields,
+	conditionPlace,
+	readRules,
+	ruleAttributes,
 };
 
 registerPlugin( 'campaign-bandit', { render: CampaignSidebar } );

@@ -243,22 +243,27 @@ final class RestController {
 
 	/**
 	 * GET manifest (fallback delivery). Short cache, like the static file's revalidation.
+	 * The same manifest as the file: a deployment that holds an answer condition is listed
+	 * apart (decision 0075).
 	 */
 	public static function manifest(): WP_REST_Response {
-		$response = new WP_REST_Response( Plugin::package_writer()->manifest() );
+		$response = new WP_REST_Response( Plugin::package_writer()->visitor_manifest() );
 		$response->header( 'Cache-Control', 'public, max-age=60' );
 		return $response;
 	}
 
 	/**
-	 * GET content of a version that is live on this install. Other versions are never served.
+	 * GET content of a version that is live on this install, or that cached pages keep
+	 * (decision 0079). Other versions are never served.
 	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public static function content( WP_REST_Request $request ) {
-		$uid = (string) $request['uid'];
-		foreach ( Plugin::package_writer()->public_entries() as $entry ) {
+		$uid     = (string) $request['uid'];
+		$writer  = Plugin::package_writer();
+		$entries = $writer->public_entries();
+		foreach ( array( ...$entries, ...$writer->kept_entries( $entries ) ) as $entry ) {
 			if ( $entry['version']->campaign_uid === $uid && $entry['version']->number === (int) $request['version'] ) {
 				$response = new WP_REST_Response( PackageWriter::content( $entry['version'] ) );
 				$response->header( 'Cache-Control', 'public, max-age=31536000, immutable' );

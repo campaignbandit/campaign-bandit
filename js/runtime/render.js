@@ -19,6 +19,19 @@ import { startCountdowns } from './countdown.js';
 const FOCUSABLE =
 	'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
+/**
+ * The elements a visitor can see: those in no hidden block. A block hides with an answer
+ * condition, or when the form is sent.
+ *
+ * @param {Element} root     Element.
+ * @param {string}  selector Selector.
+ * @return {Element[]} Elements.
+ */
+const visible = ( root, selector ) =>
+	[ ...root.querySelectorAll( selector ) ].filter(
+		( el ) => ! el.closest( '[hidden]' )
+	);
+
 /*
  * Specificity (docs/editor-backlog.md §9). A campaign's own CSS (decision 0047) should
  * win with one class, so the layout rules campaigns most often restyle name their
@@ -166,14 +179,17 @@ function addStyles( doc ) {
 }
 
 /**
- * Give the surface an accessible name: its first heading, or the campaign name.
+ * Give the surface an accessible name: its first heading, one that shows if there is one,
+ * or the campaign name.
  *
  * @param {Element} surface    Element with the dialog or region role.
  * @param {Element} content    Content container.
  * @param {Object}  deployment Manifest entry.
  */
 function label( surface, content, deployment ) {
-	const heading = content.querySelector( 'h1,h2,h3,h4,h5,h6' );
+	const headings = 'h1,h2,h3,h4,h5,h6';
+	const heading =
+		visible( content, headings )[ 0 ] || content.querySelector( headings );
 	if ( heading ) {
 		heading.id =
 			heading.id || 'cbandit-title-' + deployment.campaign.toLowerCase();
@@ -505,7 +521,7 @@ export function show(
 		if ( event.key === 'Escape' ) {
 			close( 'dismiss' );
 		} else if ( event.key === 'Tab' && format === 'modal' ) {
-			const items = [ ...panel.querySelectorAll( FOCUSABLE ) ];
+			const items = visible( panel, FOCUSABLE );
 			if ( items.length === 0 ) {
 				event.preventDefault();
 				return;
@@ -589,7 +605,7 @@ export function show(
 	push( root.offsetHeight ? root.offsetHeight + 'px' : '' );
 
 	if ( format === 'modal' ) {
-		( panel.querySelector( FOCUSABLE ) || panel ).focus();
+		( visible( panel, FOCUSABLE )[ 0 ] || panel ).focus();
 	}
 
 	// Countdowns start once the campaign is on the page, and a campaign set to end at

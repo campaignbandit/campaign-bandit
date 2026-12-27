@@ -10,6 +10,8 @@
 
 namespace CampaignBandit\Campaign;
 
+use CampaignBandit\Forms\ChoiceOptions;
+
 /**
  * Image weight.
  */
@@ -22,8 +24,8 @@ final class ImageWeight {
 	public const MAX_TOTAL = 500 * 1024;
 
 	/**
-	 * Images a campaign shows: Image, Cover and Media & Text blocks, and background
-	 * images on any block. Each image once.
+	 * Images a campaign shows: Image, Cover and Media & Text blocks, the options of a
+	 * Choice field, and background images on any block. Each image once.
 	 *
 	 * @param array<int, array<string, mixed>> $flat Every block, inner blocks included.
 	 * @return array<int, array{id: int, url: string}>
@@ -43,10 +45,17 @@ final class ImageWeight {
 				case 'core/cover':
 					$found[] = array( (int) ( $attrs['id'] ?? 0 ), (string) ( $attrs['url'] ?? '' ) );
 					break;
+				case ChoiceOptions::BLOCK:
+					foreach ( ChoiceOptions::all( $attrs ) as $option ) {
+						if ( null !== $option['image'] ) {
+							$found[] = array( $option['image']['id'], $option['image']['url'] );
+						}
+					}
+					break;
 				case 'core/media-text':
 					$found[] = array( (int) ( $attrs['mediaId'] ?? 0 ), (string) ( $attrs['mediaUrl'] ?? '' ) );
 					break;
-			}
+			}//end switch
 			$background = $attrs['style']['background']['backgroundImage'] ?? null;
 			if ( is_array( $background ) ) {
 				$found[] = array( (int) ( $background['id'] ?? 0 ), (string) ( $background['url'] ?? '' ) );

@@ -10,6 +10,8 @@ namespace CampaignBandit\Metrics;
 use CampaignBandit\Connect\Connection;
 use CampaignBandit\Database\Schema;
 use CampaignBandit\Publishing\DeploymentRepository;
+use CampaignBandit\Publishing\KeptVersion;
+use CampaignBandit\Publishing\VersionRepository;
 
 /**
  * Records events from the visitor runtime for campaigns live on this install.
@@ -38,7 +40,8 @@ final class MetricsService {
 	}
 
 	/**
-	 * Count one view or conversion. Ignored unless that version is live here.
+	 * Count one view or conversion. Ignored unless that version is live here, or is the one
+	 * that pages cached before release 2 keep (decision 0079).
 	 *
 	 * @param string $campaign_uid Campaign ULID.
 	 * @param int    $version      Version number.
@@ -53,7 +56,7 @@ final class MetricsService {
 			return false;
 		}
 		$deployment = $this->deployments->find( $campaign_uid, 0 );
-		if ( null === $deployment || 'live' !== $deployment->state || $deployment->version_number !== $version ) {
+		if ( null === $deployment || 'live' !== $deployment->state || ( $deployment->version_number !== $version && null === KeptVersion::answering( $deployment, $version, new VersionRepository() ) ) ) {
 			return false;
 		}
 

@@ -23,7 +23,7 @@ final class Schema implements SchemaDefinition {
 	 * {@inheritDoc}
 	 */
 	public function version(): int {
-		return 7;
+		return 8;
 	}
 
 	/**
@@ -68,6 +68,7 @@ campaign_uid char(26) NOT NULL,
 site_id bigint(20) unsigned NOT NULL DEFAULT 0,
 version_id bigint(20) unsigned NOT NULL,
 version_number int(10) unsigned NOT NULL,
+plain_version_id bigint(20) unsigned NULL,
 state varchar(20) NOT NULL,
 overrides longtext NULL,
 destinations longtext NULL,

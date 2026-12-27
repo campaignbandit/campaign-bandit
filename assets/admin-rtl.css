@@ -949,6 +949,11 @@ td.cbandit-stale {
 	background: #fff;
 }
 
+/* The Success screen waits for a send, and nothing is sent here: every block shows (S12). */
+.cbandit-compare__content .cbandit-after[hidden] {
+	display: block;
+}
+
 /* Site settings (FR-42) on Campaign detail. */
 .cbandit-site-settings {
 	margin-bottom: 16px;

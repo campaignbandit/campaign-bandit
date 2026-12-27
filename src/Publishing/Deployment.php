@@ -29,6 +29,7 @@ final class Deployment {
 	 * @param string      $state          One of the state constants.
 	 * @param string|null $published_at   When this version went live here, UTC.
 	 * @param string|null $shows_reset_at "Show again to visitors who already saw it" point, UTC.
+	 * @param int|null    $plain_version_id The last other version that ran here and needs no second script (`KeptVersion`).
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -39,5 +40,6 @@ final class Deployment {
 		public readonly string $state,
 		public readonly ?string $published_at,
 		public readonly ?string $shows_reset_at,
+		public readonly ?int $plain_version_id = null,
 	) {}
 }

@@ -107,7 +107,31 @@ export function fieldError( type, value, required, limits = null ) {
 }
 
 /**
- * Read every field in a form: key → { type, value, required, element, error }.
+ * What a field holds now. The second script reads fields through this too (BR-87).
+ *
+ * @param {Element} el   The element with the field's type.
+ * @param {string}  type Field type.
+ * @return {string|string[]|boolean} Value.
+ */
+export function fieldValue( el, type ) {
+	if ( type === 'consent' ) {
+		return el.checked;
+	}
+	if ( type !== 'choice' || el.tagName === 'SELECT' ) {
+		return el.value;
+	}
+	const picked = [ ...el.querySelectorAll( 'input:checked' ) ].map(
+		( i ) => i.value
+	);
+	return el.querySelector( 'input[type="checkbox"]' )
+		? picked
+		: picked[ 0 ] || '';
+}
+
+/**
+ * Read every field in a form: key → { type, value, required, element, error }. A field
+ * that is not shown, because it or a block around it has an answer condition that is not
+ * met, is left out: it is not validated and not sent (BR-87).
  *
  * @param {HTMLFormElement} form Form.
  * @return {Object<string, Object>} Fields.
@@ -115,30 +139,21 @@ export function fieldError( type, value, required, limits = null ) {
 export function readFields( form ) {
 	const fields = {};
 	form.querySelectorAll( '[data-field-type]' ).forEach( ( el ) => {
+		if ( el.closest( '[data-cbandit-when][hidden]' ) ) {
+			return;
+		}
 		const key = el.getAttribute( 'data-field-key' );
 		const type = el.getAttribute( 'data-field-type' );
 		const errorId = el.getAttribute( 'aria-describedby' );
 		const error = errorId ? form.querySelector( `#${ errorId }` ) : null;
-		let value;
-		let required;
-		if ( type === 'choice' && el.tagName === 'SELECT' ) {
-			value = el.value;
-			required = el.required;
-		} else if ( type === 'choice' ) {
-			const picked = [ ...el.querySelectorAll( 'input:checked' ) ].map(
-				( i ) => i.value
-			);
-			const multiple = !! el.querySelector( 'input[type="checkbox"]' );
-			value = multiple ? picked : picked[ 0 ] || '';
-			required = el.hasAttribute( 'data-required' );
-		} else if ( type === 'consent' ) {
-			value = el.checked;
-			required = el.required;
-		} else {
-			value = el.value;
-			required = el.required;
-		}
-		fields[ key ] = { type, value, required, element: el, error };
+		fields[ key ] = {
+			type,
+			value: fieldValue( el, type ),
+			// A fieldset has no `required` of its own.
+			required: el.required || el.hasAttribute( 'data-required' ),
+			element: el,
+			error,
+		};
 	} );
 	return fields;
 }
@@ -336,6 +351,12 @@ export function attachForms( { doc, win, config, context, onSuccess } ) {
 		if ( response && response.ok ) {
 			// Stored on the site. A Success screen beside the form (or further up)
 			// replaces the blocks around it; otherwise the form's message replaces it.
+			// Answer conditions stop here: the second script judges the blocks inside
+			// the Success screen by what was sent, now or once it has loaded (BR-87).
+			if ( host ) {
+				host.cbanditSent = values;
+				win.campaignBanditAnswers?.sent( host );
+			}
 			const after = successScreen( form );
 			if ( after ) {
 				[ ...after.parentElement.children ].forEach( ( el ) => {

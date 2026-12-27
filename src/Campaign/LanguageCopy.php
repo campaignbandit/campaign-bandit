@@ -16,6 +16,8 @@
 
 namespace CampaignBandit\Campaign;
 
+use CampaignBandit\Forms\ChoiceOptions;
+
 /**
  * Finds, keys and replaces the text in a campaign.
  *
@@ -114,7 +116,8 @@ final class LanguageCopy {
 	public static function normalise( $raw ): array {
 		$out = array();
 		foreach ( is_array( $raw ) ? $raw : array() as $key => $text ) {
-			$key  = is_string( $key ) && 1 === preg_match( '/^[0-9a-f]{10}$/', $key ) ? $key : '';
+			// A key of digits only is an integer by the time PHP has it in an array.
+			$key  = 1 === preg_match( '/^[0-9a-f]{10}$/', (string) $key ) ? (string) $key : '';
 			$text = self::replacement( $text );
 			if ( '' !== $key && '' !== $text && count( $out ) < self::MAX ) {
 				$out[ $key ] = $text;
@@ -138,7 +141,21 @@ final class LanguageCopy {
 	}
 
 	/**
+	 * One piece of text as this site says it: its own words, or the campaign's.
+	 *
+	 * @param string                $text         The campaign's text.
+	 * @param array<string, string> $replacements Clean replacements.
+	 */
+	public static function word( string $text, array $replacements ): string {
+		return array() === $replacements ? $text : ( $replacements[ self::key( $text ) ] ?? $text );
+	}
+
+	/**
 	 * The blocks with a site's words in place of the campaign's.
+	 *
+	 * The options of a Choice field are left as they are. An option's label is also the
+	 * value a lead stores, so its words are looked up when it renders (BR-88, decision
+	 * 0071: FormBlocks::with_words()).
 	 *
 	 * @param array<int, array<string, mixed>> $blocks       Parsed blocks.
 	 * @param array<string, string>            $replacements Clean replacements.
@@ -269,6 +286,14 @@ final class LanguageCopy {
 					$found[] = $text;
 				}
 			}
+			// Each option's label and description are text a site can replace (BR-88).
+			foreach ( ChoiceOptions::BLOCK === $name ? ChoiceOptions::shown( (array) ( $block['attrs'] ?? array() ) ) : array() as $option ) {
+				foreach ( array( $option['label'], $option['description'] ) as $text ) {
+					if ( '' !== self::plain( $text ) ) {
+						$found[] = $text;
+					}
+				}
+			}
 			if ( in_array( $name, self::MARKUP_BLOCKS, true ) ) {
 				$text = self::inner( (string) ( $block['innerHTML'] ?? '' ) );
 				if ( null !== $text && '' !== self::plain( $text ) ) {
@@ -278,7 +303,7 @@ final class LanguageCopy {
 			if ( is_array( $block['innerBlocks'] ?? null ) ) {
 				$found = array_merge( $found, self::walk( $block['innerBlocks'] ) );
 			}
-		}
+		}//end foreach
 		return $found;
 	}
 }

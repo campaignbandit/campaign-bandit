@@ -10,6 +10,8 @@
 
 namespace CampaignBandit\Notifications;
 
+use CampaignBandit\Leads\Consents;
+
 /**
  * Builds the email.
  */
@@ -24,6 +26,7 @@ final class LeadEmail {
 		'consent'   => 'Consent',
 		'given'     => 'Yes',
 		'not_given' => 'No',
+		'not_shown' => 'Not shown',
 		'page'      => 'Page',
 		'submitted' => 'Submitted',
 		'first'     => 'First visit',
@@ -90,7 +93,7 @@ final class LeadEmail {
 		if ( array() !== $consents ) {
 			$text .= "\n" . $t['consent'] . "\n";
 			foreach ( $consents as $consent ) {
-				$text .= $consent[0] . ': ' . ( $consent[1] ? $t['given'] : $t['not_given'] ) . ( '' !== $consent[2] ? ' — "' . $consent[2] . '"' : '' ) . "\n";
+				$text .= $consent[0] . ': ' . $t[ Consents::reading( $consent[1], $consent[2] ) ] . ( '' !== $consent[2] ? ' — "' . $consent[2] . '"' : '' ) . "\n";
 			}
 		}
 		$text .= "\n";
@@ -125,7 +128,7 @@ final class LeadEmail {
 		if ( array() !== $consents ) {
 			$html .= '<tr><td style="padding:4px 24px 12px"><div style="border:1px solid #dcdcde;border-radius:2px;padding:10px 12px;font-size:14px"><div style="font-weight:600;margin-bottom:4px">' . $e( $t['consent'] ) . '</div>';
 			foreach ( $consents as $consent ) {
-				$html .= '<div style="margin:2px 0">' . $e( $consent[0] ) . ': <strong>' . $e( $consent[1] ? $t['given'] : $t['not_given'] ) . '</strong>' . ( '' !== $consent[2] ? ' <span style="color:#50575e">— “' . $e( $consent[2] ) . '”</span>' : '' ) . '</div>';
+				$html .= '<div style="margin:2px 0">' . $e( $consent[0] ) . ': <strong>' . $e( $t[ Consents::reading( $consent[1], $consent[2] ) ] ) . '</strong>' . ( '' !== $consent[2] ? ' <span style="color:#50575e">— “' . $e( $consent[2] ) . '”</span>' : '' ) . '</div>';
 			}
 			$html .= '</div></td></tr>';
 		}

@@ -17,7 +17,8 @@ import {
 	clickTarget,
 	onCustomEvent,
 } from './triggers.js';
-import { dbipCredit, show } from './render.js';
+import { dbipCredit } from './render.js';
+import { present } from './present.js';
 import { attachForms } from './forms.js';
 import { track } from './analytics.js';
 import { marketingConsent, onConsentChange, sourceAllowed } from './consent.js';
@@ -136,7 +137,11 @@ async function run( config, win ) {
 	// Hub campaigns on a staging site come inline, for logged-in editors only (BR-33).
 	const preview = config.preview || {};
 	const deployments = [
-		...( manifest.deployments || [] ),
+		// Without those listed only for a page cached with an older runtime (decision 0079).
+		...( manifest.deployments || [] ).filter( ( d ) => ! d.kept ),
+		// Those that hold an answer condition, listed apart so that a runtime from before
+		// conditions never sees them (decision 0075).
+		...( manifest.answerDeployments || [] ),
 		...( preview.deployments || [] ),
 	];
 	if ( deployments.length === 0 ) {
@@ -253,13 +258,13 @@ async function run( config, win ) {
 			interruptiveOpen.handle.close( 'replaced' );
 			interruptiveOpen = null;
 		}
-		const html = await content( deployment );
-		const handle = show(
+		const handle = await present(
 			deployment,
-			html,
+			content( deployment ),
 			handlers( deployment ),
 			null,
-			doc
+			doc,
+			config
 		);
 		credit( deployment, handle.element );
 		if ( interruptive ) {
@@ -315,17 +320,15 @@ async function run( config, win ) {
 		const rendered =
 			Number( el.getAttribute( 'data-cbandit-version' ) ) ===
 				deployment.version && el.innerHTML.trim() !== '';
-		( rendered ? Promise.resolve( el.innerHTML ) : content( deployment ) )
-			.then( ( html ) => {
-				const handle = show(
-					deployment,
-					html,
-					handlers( deployment ),
-					el,
-					doc
-				);
-				credit( deployment, handle.element );
-			} )
+		present(
+			deployment,
+			rendered ? el.innerHTML : content( deployment ),
+			handlers( deployment ),
+			el,
+			doc,
+			config
+		)
+			.then( ( handle ) => credit( deployment, handle.element ) )
 			.catch( () => {} );
 		if ( typeof win.IntersectionObserver === 'function' ) {
 			// A view counts once half of the inline campaign is visible (BR-15).

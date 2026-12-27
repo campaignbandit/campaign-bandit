@@ -86,6 +86,14 @@ const cssString = ( text ) =>
 	'"' + String( text ).replace( /\\/g, '\\\\' ).replace( /"/g, '\\"' ) + '"';
 
 /**
+ * The look of a Choice option with an image or a description. The same rules travel with
+ * a published campaign, so the server hands them over (decision 0071).
+ *
+ * @return {string} CSS for the canvas.
+ */
+const optionCss = () => window.campaignBanditEditor?.optionCss || '';
+
+/**
  * Canvas CSS for the campaign's format.
  *
  * @param {Object} settings Campaign settings.
@@ -200,6 +208,7 @@ ${
 .is-style-cbandit-dismiss .wp-block-button__link{background:none!important;color:inherit!important;padding:8px 4px!important;text-decoration:underline;border:0}
 .cbandit-field--consent{font-size:14px}
 .cbandit-form>.wp-element-button{display:block;width:100%;min-height:48px;border-radius:0}
+${ optionCss() }
 ${ stylesCss( settings.styles, '.is-root-container.wp-block-post-content' ) }`;
 }
 

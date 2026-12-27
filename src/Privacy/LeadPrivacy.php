@@ -75,8 +75,9 @@ final class LeadPrivacy {
 		$data    = array();
 
 		foreach ( $leads as $lead ) {
-			$labels = $manager->field_labels( $lead );
-			$items  = array(
+			$labels   = $manager->field_labels( $lead );
+			$purposes = $manager->consent_purposes( $lead );
+			$items    = array(
 				array(
 					'name'  => __( 'Lead ID', 'campaign-bandit' ),
 					'value' => (string) $lead['uid'],
@@ -97,7 +98,7 @@ final class LeadPrivacy {
 			foreach ( (array) json_decode( (string) $lead['fields'], true ) as $key => $value ) {
 				$items[] = array(
 					'name'  => $labels[ $key ] ?? (string) $key,
-					'value' => LeadCsv::value( $value ),
+					'value' => LeadCsv::field( $lead, (string) $key, $value, $purposes ),
 				);
 			}
 			$names = array(
@@ -105,10 +106,15 @@ final class LeadPrivacy {
 				'email'   => __( 'Consent: email marketing', 'campaign-bandit' ),
 				'sms'     => __( 'Consent: text messages', 'campaign-bandit' ),
 			);
+			$words = array(
+				Consents::GIVEN     => __( 'Given', 'campaign-bandit' ),
+				Consents::NOT_GIVEN => __( 'Not given', 'campaign-bandit' ),
+				Consents::NOT_SHOWN => __( 'Not shown', 'campaign-bandit' ),
+			);
 			foreach ( Consents::for_lead( $lead ) as $purpose => $consent ) {
 				$items[] = array(
 					'name'  => $names[ $purpose ] ?? $purpose,
-					'value' => ( $consent['given'] ? __( 'Given', 'campaign-bandit' ) : __( 'Not given', 'campaign-bandit' ) ) . ( '' !== $consent['text'] ? ' — ' . $consent['text'] : '' ),
+					'value' => $words[ Consents::reading( $consent['given'], $consent['text'] ) ] . ( '' !== $consent['text'] ? ' — ' . $consent['text'] : '' ),
 				);
 			}
 			$source = LeadSource::from_json( $lead['source'] ?? null );

@@ -16,6 +16,7 @@ use CampaignBandit\Campaign\CampaignPostType;
 use CampaignBandit\Campaign\CampaignService;
 use CampaignBandit\Campaign\CampaignSettings;
 use CampaignBandit\Conditions\SavedConditions;
+use CampaignBandit\Campaign\FieldTokenChecks;
 use CampaignBandit\Campaign\PrePublishChecks;
 use CampaignBandit\Forms\FormSchema;
 use CampaignBandit\Security\Capabilities;
@@ -130,7 +131,7 @@ final class PublishingService {
 		}
 
 		$settings = CampaignSettings::from_json( (string) get_post_meta( $post->ID, CampaignPostType::META_SETTINGS, true ) );
-		$checks   = PrePublishChecks::run( parse_blocks( $post->post_content ), $settings, array( self::class, 'measure_image' ), self::palette() );
+		$checks   = PrePublishChecks::run( parse_blocks( $post->post_content ), $settings, array( self::class, 'measure_image' ), self::palette(), array( self::class, 'image_pixels' ), self::words_to_check( $settings ) );
 		foreach ( $checks as $check ) {
 			// The first error blocks the publish (FR-32); warnings never do.
 			if ( PrePublishChecks::ERROR === $check['severity'] ) {
@@ -276,11 +277,29 @@ final class PublishingService {
 	public function checks( int $post_id ): array {
 		$post     = get_post( $post_id );
 		$settings = CampaignSettings::from_json( (string) get_post_meta( $post_id, CampaignPostType::META_SETTINGS, true ) );
-		$checks   = PrePublishChecks::run( null === $post ? array() : parse_blocks( $post->post_content ), $settings, array( self::class, 'measure_image' ), self::palette() );
+		$checks   = PrePublishChecks::run( null === $post ? array() : parse_blocks( $post->post_content ), $settings, array( self::class, 'measure_image' ), self::palette(), array( self::class, 'image_pixels' ), self::words_to_check( $settings ) );
 		foreach ( $checks as &$check ) {
 			$check['message'] = self::check_message( $check['id'], $check['message'], $check['args'] ?? array() );
 		}
 		return $checks;
+	}
+
+	/**
+	 * The settings a Consent's text is judged with: this campaign's own, or what another
+	 * plugin puts in their place.
+	 *
+	 * @param CampaignSettings $settings The campaign's settings.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function words_to_check( CampaignSettings $settings ): array {
+		/**
+		 * Filters the settings a Consent's text is judged with, one for each site that will
+		 * run the campaign. A hub takes the campaign's own out: its values may be blank there
+		 * on purpose, and publishing judges each chosen site with the site's (decision 0074).
+		 *
+		 * @param array<int, array<string, mixed>> $settings Settings, as each site runs them.
+		 */
+		return array_values( array_filter( (array) apply_filters( 'campaignbandit_consent_settings', array( $settings->to_array() ) ), 'is_array' ) );
 	}
 
 	/**
@@ -295,6 +314,7 @@ final class PublishingService {
 			'empty'               => __( 'Add some content.', 'campaign-bandit' ),
 			'no_trigger'          => __( 'Choose a trigger, such as on click or after a delay.', 'campaign-bandit' ),
 			'form_multiple'       => __( 'A campaign can have only one form. Keep one Form block and remove the others.', 'campaign-bandit' ),
+			'form_consent_no_text' => __( 'A Consent block shows no text. Write what the visitor agrees to, or give its copy variable a value.', 'campaign-bandit' ),
 			/* translators: 1: image file name, 2: size in KB. */
 			'image_heavy'         => sprintf( __( 'Image %1$s is %2$s KB. Keep each image under 200 KB, so the page stays fast.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), number_format_i18n( (int) ( $args[1] ?? 0 ) ) ),
 			/* translators: %s: size in KB. */
@@ -303,8 +323,49 @@ final class PublishingService {
 			'contrast'            => sprintf( __( 'Text in a %1$s block is hard to read: %2$s:1 against its background (needs %3$s:1).', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), number_format_i18n( (float) ( $args[1] ?? 0 ), 1 ), number_format_i18n( (float) ( $args[2] ?? 0 ), 1 ) ),
 			/* translators: %s: the tokens, such as "{{city}}, {{offer}}". */
 			'undefined_variables' => sprintf( __( 'The text uses %s, which this campaign doesn’t define. Visitors will see it as written.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ) ),
+			/* translators: %s: form field label. */
+			'option_dropdown'     => sprintf( __( 'The field “%s” shows as a dropdown, which shows labels only. The descriptions and images of its options are not shown.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ) ),
+			/* translators: %s: form field label. */
+			'option_defaults'     => sprintf( __( 'The field “%s” takes one answer and has more than one option chosen by default. The first is used.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ) ),
+			/* translators: 1: form field label, 2: option label. */
+			'option_same_label'   => sprintf( __( 'The field “%1$s” has more than one option with the label “%2$s”. A lead can’t say which was chosen.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) ( $args[1] ?? '' ) ),
+			/* translators: 1: the option's place in the list, such as "#3", 2: form field label. */
+			'option_no_label'     => sprintf( __( 'Option %1$s in the field “%2$s” has an image and no label. Give it a label, or remove the image.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) ( $args[1] ?? '' ) ),
+			/* translators: 1: option label, 2: form field label. */
+			'option_image'        => sprintf( __( 'The image of the option “%1$s” in the field “%2$s” is not a JPG, PNG, GIF, WebP or AVIF file from this site’s media library. Choose one from the library.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) ( $args[1] ?? '' ) ),
+			/* translators: 1: option label, 2: form field label, 3: width in pixels, 4: height in pixels. */
+			'option_image_size'   => sprintf( __( 'The image of the option “%1$s” in the field “%2$s” has no width and height, or not those of its file, which is %3$d by %4$d pixels. Choose the image again.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) ( $args[1] ?? '' ), (int) ( $args[2] ?? 0 ), (int) ( $args[3] ?? 0 ) ),
+			/* translators: %s: block name, such as "Form". */
+			'answer_place' => sprintf( __( 'The block “%s” can’t have an answer condition. The Form block, a block that contains it and the Success screen block always show. Remove the condition.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ) ),
+			'answer_empty' => isset( $args[1] )
+				/* translators: 1: block name or form field label, 2: label of the field the rule reads. */
+				? sprintf( __( 'The answer condition on “%1$s” has a rule on the field “%2$s” with no value. Choose a value, or remove the rule.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) $args[1] )
+				/* translators: %s: block name or form field label. */
+				: sprintf( __( 'The answer condition on “%s” has a rule with no field. Choose a field, or remove the rule.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ) ),
+			/* translators: 1: block name or form field label, 2: field key. */
+			'answer_missing_key' => sprintf( __( 'The answer condition on “%1$s” reads the field key “%2$s”, which the form does not have.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) ( $args[1] ?? '' ) ),
+			/* translators: 1: block name or form field label, 2: label of the field the rule reads. */
+			'answer_operator' => sprintf( __( 'The answer condition on “%1$s” asks something the field “%2$s” can’t answer. “Is” and “is any of” read a Choice field. “Is answered” reads any field but a Hidden one.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) ( $args[1] ?? '' ) ),
+			/* translators: 1: block name or form field label, 2: label of the field the rule reads. */
+			'answer_order' => sprintf( __( 'The answer condition on “%1$s” reads the field “%2$s”, which does not come before it in the form. A field can depend only on fields before it.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) ( $args[1] ?? '' ) ),
+			/* translators: 1: block name or form field label, 2: the value or values, 3: label of the field the rule reads. */
+			'answer_value' => sprintf( __( 'The answer condition on “%1$s” looks for “%2$s”, which is not an option of the field “%3$s”.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) ( $args[1] ?? '' ), (string) ( $args[2] ?? '' ) ),
+			'token_place' => match ( $args[2] ?? '' ) {
+				/* translators: 1: field key, 2: block name such as "Heading". Keep the braces and "field:". */
+				FieldTokenChecks::SETTING => sprintf( __( '{{field:%1$s}} is in an address or a setting of a %2$s block. A visitor’s answer can show only in text.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) ( $args[1] ?? '' ) ),
+				/* translators: %1$s: field key. Keep the braces and "field:". */
+				FieldTokenChecks::MESSAGE => sprintf( __( '{{field:%1$s}} is in the form’s own success message. This campaign has a Success screen block: move it there.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ) ),
+				/* translators: 1: field key, 2: block name such as "Heading". Keep the braces and "field:". */
+				default                   => sprintf( __( '{{field:%1$s}} is in a %2$s block outside the success screen. A visitor’s answer can show only in the text of the success screen.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) ( $args[1] ?? '' ) ),
+			},
+			/* translators: %1$s: field key. Keep the braces and "field:". */
+			'token_line_break' => sprintf( __( 'The token {{field:%1$s}} has a line break in it. Write it on one line.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ) ),
+			/* translators: %1$s: field key. Keep the braces and "field:". */
+			'token_missing_key' => sprintf( __( 'The text uses {{field:%1$s}}, and the form has no field with the key “%1$s”.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ) ),
+			/* translators: 1: field key, 2: form field label. Keep the braces and "field:". */
+			'token_field' => sprintf( __( '{{field:%1$s}} names the field “%2$s”. A Consent or a Hidden field can’t be shown as an answer.', 'campaign-bandit' ), (string) ( $args[0] ?? '' ), (string) ( $args[1] ?? '' ) ),
 			default               => $fallback,
-		};
+		};//end match
 	}
 
 	/**
@@ -317,17 +378,8 @@ final class PublishingService {
 	 * @return array{name: string, bytes: int}|null
 	 */
 	public static function measure_image( int $id, string $url ): ?array {
-		$path    = '';
-		$uploads = wp_get_upload_dir();
-		$clean   = (string) strtok( $url, '?#' );
-		if ( '' !== $clean && str_starts_with( set_url_scheme( $clean, 'http' ), set_url_scheme( (string) $uploads['baseurl'], 'http' ) . '/' ) ) {
-			$relative = substr( set_url_scheme( $clean, 'http' ), strlen( set_url_scheme( (string) $uploads['baseurl'], 'http' ) ) );
-			// No way out of the uploads folder.
-			if ( ! str_contains( $relative, '..' ) ) {
-				$path = (string) $uploads['basedir'] . rawurldecode( $relative );
-			}
-		}
-		if ( ( '' === $path || ! is_file( $path ) ) && $id > 0 ) {
+		$path = self::upload_path( $url );
+		if ( '' === $path && $id > 0 ) {
 			$path = (string) get_attached_file( $id );
 		}
 		if ( '' === $path || ! is_file( $path ) ) {
@@ -338,6 +390,42 @@ final class PublishingService {
 			'name'  => wp_basename( $path ),
 			'bytes' => (int) $bytes,
 		);
+	}
+
+	/**
+	 * The size in pixels of the image at an address (BR-88). Unlike measure_image(), it
+	 * reads that file and no other: an original standing in for a missing file would let a
+	 * wrong width and height pass. Null when the address is not an image in this site's
+	 * uploads.
+	 *
+	 * @param string $url Image URL.
+	 * @return array{width: int, height: int}|null
+	 */
+	public static function image_pixels( string $url ): ?array {
+		$path = self::upload_path( $url );
+		$size = '' === $path ? false : wp_getimagesize( $path );
+		return is_array( $size ) && $size[0] > 0 && $size[1] > 0 ? array(
+			'width'  => (int) $size[0],
+			'height' => (int) $size[1],
+		) : null;
+	}
+
+	/**
+	 * The file at an address in this site's uploads, or '' when there is none.
+	 *
+	 * @param string $url URL.
+	 */
+	private static function upload_path( string $url ): string {
+		$uploads = wp_get_upload_dir();
+		$base    = set_url_scheme( (string) $uploads['baseurl'], 'http' ) . '/';
+		$clean   = set_url_scheme( (string) strtok( $url, '?#' ), 'http' );
+		if ( ! str_starts_with( $clean, $base ) ) {
+			return '';
+		}
+		$relative = rawurldecode( substr( $clean, strlen( $base ) ) );
+		$path     = (string) $uploads['basedir'] . '/' . $relative;
+		// No way out of the uploads folder.
+		return ! str_contains( $relative, '..' ) && is_file( $path ) ? $path : '';
 	}
 
 	/**

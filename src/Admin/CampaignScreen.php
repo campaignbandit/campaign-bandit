@@ -20,6 +20,7 @@ use CampaignBandit\Campaign\CampaignPostType;
 use CampaignBandit\Campaign\CampaignSettings;
 use CampaignBandit\Campaign\Schedules;
 use CampaignBandit\Campaign\RunningState;
+use CampaignBandit\Forms\ChoiceCss;
 use CampaignBandit\Package\ContentPolicy;
 use CampaignBandit\Frontend\Frontend;
 use CampaignBandit\Package\PackageWriter;
@@ -690,11 +691,17 @@ final class CampaignScreen {
 				// say which campaign it is or it renders unstyled (decision 0047).
 				Frontend::enqueue_campaign_css( PackageWriter::content_css( $version ) );
 				?>
-				<div class="cbandit-compare__content" data-cbandit-campaign="<?php echo esc_attr( $campaign->uid ); ?>"><?php echo PackageWriter::content_markup( $version ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered by the content policy. ?></div>
+				<div class="cbandit-compare__content" data-cbandit-campaign="<?php echo esc_attr( $campaign->uid ); ?>"><?php echo PackageWriter::content_markup( $version, true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered by the content policy. ?></div>
 			</div>
 			<div class="cbandit-compare__side">
 				<h3><?php esc_html_e( 'Draft', 'campaign-bandit' ); ?></h3>
-				<div class="cbandit-compare__content"><?php echo wp_kses( do_blocks( $post->post_content ), ContentPolicy::allowed_html() ); ?></div>
+				<?php
+				// The draft has no version to take its styles from. Its own marker keeps
+				// them out of the version beside it (decision 0071).
+				$draft = wp_kses( do_blocks( $post->post_content ), ContentPolicy::allowed_html() );
+				Frontend::enqueue_campaign_css( ChoiceCss::for_markup( $draft, '[data-cbandit-draft]' ) );
+				?>
+				<div class="cbandit-compare__content" data-cbandit-draft><?php echo $draft; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses() above. ?></div>
 			</div>
 		</div>
 		<h3><?php esc_html_e( 'Settings that differ', 'campaign-bandit' ); ?></h3>

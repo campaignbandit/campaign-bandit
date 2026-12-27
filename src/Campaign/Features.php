@@ -34,9 +34,9 @@ final class Features {
 	 */
 	public static function all(): array {
 		return array(
-			self::OPTIONS    => false,
-			self::CONDITIONS => false,
-			self::TOKENS     => false,
+			self::OPTIONS    => true,
+			self::CONDITIONS => true,
+			self::TOKENS     => true,
 		);
 	}
 

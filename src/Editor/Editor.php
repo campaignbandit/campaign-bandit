@@ -10,6 +10,7 @@ namespace CampaignBandit\Editor;
 
 use CampaignBandit\Campaign\BlockSet;
 use CampaignBandit\Campaign\CampaignPostType;
+use CampaignBandit\Forms\ChoiceCss;
 use CampaignBandit\Frontend\Frontend;
 use CampaignBandit\Patterns\StarterPatterns;
 use CampaignBandit\Rest\RestController;
@@ -129,20 +130,24 @@ final class Editor {
 		return (array) apply_filters(
 			'campaignbandit_editor_config',
 			array(
-				'detailScreen' => admin_url( 'edit.php?post_type=' . CampaignPostType::POST_TYPE . '&page=campaign-bandit-campaign&campaign=' ),
+				'detailScreen'   => admin_url( 'edit.php?post_type=' . CampaignPostType::POST_TYPE . '&page=campaign-bandit-campaign&campaign=' ),
+				// Choice options with an image or a description, as visitors see them (decision 0071).
+				'optionCss'      => ChoiceCss::rules( '.is-root-container.wp-block-post-content' ),
+				// The blocks that may hold an answer condition (BR-87).
+				'campaignBlocks' => BlockSet::allowed(),
 				// On a hub, rules that depend on each site's content are marked (decision 0021).
-				'hub'          => self::is_hub(),
+				'hub'            => self::is_hub(),
 				// Page paths are relative to the site's home, so they carry across sites.
-				'homePath'     => rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' ),
-				'namespace'    => RestController::NAMESPACE,
-				'postTypes'    => self::choices( get_post_types( array( 'public' => true ), 'objects' ) ),
+				'homePath'       => rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' ),
+				'namespace'      => RestController::NAMESPACE,
+				'postTypes'      => self::choices( get_post_types( array( 'public' => true ), 'objects' ) ),
 				// Roles, for the Visitor rule (B1 in requirements/07). Keys and names of
 				// this site; on a hub a client site may have others, which is why the
 				// rule stores the key and the control says so.
-				'roles'        => self::roles(),
-				'taxonomies'   => self::choices( get_taxonomies( array( 'public' => true ), 'objects' ) ),
+				'roles'          => self::roles(),
+				'taxonomies'     => self::choices( get_taxonomies( array( 'public' => true ), 'objects' ) ),
 				// What each starter pattern brings, applied once when it is inserted (decision 0018).
-				'patterns'     => (object) StarterPatterns::settings(),
+				'patterns'       => (object) StarterPatterns::settings(),
 			)
 		);
 	}
